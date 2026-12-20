@@ -78,3 +78,24 @@ export function computeShares(
   if (shares.length === 1 && shares[0].memberId === paidBy) warnings.push("no-effect");
   return ok({ shares, percentBp, warnings });
 }
+
+/** One row of `expense_splits`, as create_expense / update_expense expect it. */
+export type SplitRow = { member_id: string; share_minor: number; percent_bp?: number };
+
+/**
+ * Turns computed shares into the rows sent to the database. For percent splits everyone with a
+ * percentage gets a row — even if rounding left them at 0 — so the stored percentages total 100%.
+ */
+export function splitRows(computed: ComputedShares): SplitRow[] {
+  const share = new Map(computed.shares.map((s) => [s.memberId, s.amount]));
+  if (!computed.percentBp) {
+    return computed.shares.map((s) => ({ member_id: s.memberId, share_minor: s.amount }));
+  }
+  const ids = [...computed.shares.map((s) => s.memberId)];
+  for (const id of Object.keys(computed.percentBp)) if (!share.has(id)) ids.push(id);
+  return ids.map((id) => ({
+    member_id: id,
+    share_minor: share.get(id) ?? 0,
+    percent_bp: computed.percentBp![id],
+  }));
+}

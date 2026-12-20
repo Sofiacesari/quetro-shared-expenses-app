@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { computeShares } from "./shares";
+import { splitRows, computeShares } from "./shares";
 import { MAX_AMOUNT } from "./errors";
 
 const members = ["sofi", "mateo", "lucia", "tomi"]; // join order
@@ -168,5 +168,23 @@ describe("computeShares — amount and members", () => {
       error: { code: "unknown-member", memberId: "zoe" },
     });
     expect(computeShares(100, "sofi", { method: "exact", amounts: { zoe: 100 } }, members).ok).toBe(false);
+  });
+});
+
+describe("splitRows", () => {
+  it("sends one row per share", () => {
+    const r = computeShares(1000, "a", { method: "equal", participants: ["a", "b"] }, ["a", "b"]);
+    expect(r.ok && splitRows(r.value)).toEqual([
+      { member_id: "a", share_minor: 500 },
+      { member_id: "b", share_minor: 500 },
+    ]);
+  });
+
+  it("keeps everyone with a percentage, even when rounding leaves them at 0", () => {
+    const r = computeShares(1, "a", { method: "percent", percents: { a: 5000, b: 5000 } }, ["a", "b"]);
+    expect(r.ok && splitRows(r.value)).toEqual([
+      { member_id: "a", share_minor: 1, percent_bp: 5000 },
+      { member_id: "b", share_minor: 0, percent_bp: 5000 },
+    ]);
   });
 });

@@ -84,8 +84,14 @@ function requireActive(ledger: Ledger, ids: string[]): MoneyError | null {
   return null;
 }
 
-function peopleIn(e: Pick<ExpenseRecord, "paidBy" | "shares">): string[] {
-  return [e.paidBy, ...e.shares.map((s) => s.memberId)];
+/** Everyone an expense involves: the payer, everyone with a share, and — for percent splits —
+ * anyone given a percentage that rounded to 0 (the database keeps their row too). */
+function peopleIn(e: Pick<ExpenseRecord, "paidBy" | "shares" | "split">): string[] {
+  const people = [e.paidBy, ...e.shares.map((s) => s.memberId)];
+  if (e.split.method === "percent") {
+    for (const [id, bp] of Object.entries(e.split.percents)) if (bp > 0) people.push(id);
+  }
+  return people;
 }
 
 function buildExpense(ledger: Ledger, createdBy: string, draft: ExpenseDraft): Result<ExpenseRecord> {
