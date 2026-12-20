@@ -7,7 +7,7 @@ export const email = (who: string) => `e2e-${run}-${who}@quetro.test`;
 /** A second, separate phone (its own cookies), e.g. the other person in the couple. */
 export async function phone(browser: Browser, baseURL: string | undefined) {
   const ctx = await browser.newContext({
-    ...(await import("@playwright/test")).devices["iPhone 13"],
+    ...devices["iPhone 13"],
     baseURL,
   });
   return ctx.newPage();

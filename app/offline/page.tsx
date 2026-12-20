@@ -18,7 +18,8 @@ export default function OfflinePage() {
         mobile data and try again.
       </p>
       <div className="mt-3 w-full">
-        {/* A plain link, so it works even if the app's scripts couldn't load offline. */}
+        {/* A plain link (full page load), so it works even if the app's scripts couldn't load offline. */}
+        {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
         <a href="/" className={buttonClasses({ full: true })}>
           Try again
         </a>
