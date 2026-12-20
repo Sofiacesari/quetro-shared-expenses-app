@@ -31,7 +31,8 @@ Related: [PRODUCT_SPEC](PRODUCT_SPEC.md) · [DESIGN_SYSTEM](DESIGN_SYSTEM.md) ·
  Next.js on Vercel
    ├─ Server Components  → read data   ─┐
    ├─ Server Actions     → write data  ─┼─▶ Supabase client acting AS THE LOGGED-IN USER
-   └─ middleware         → refresh login session        (cookie session, anon key only)
+   └─ proxy (proxy.ts)   → refresh login session        (cookie session, anon key only;
+                                                     Next.js 16 renamed "middleware" to "proxy")
                                          │
                                          ▼
                                Supabase Postgres
@@ -72,7 +73,7 @@ quetro/
 │  └─ brand/       # Wordmark, DuckMark
 ├─ lib/
 │  ├─ money/       # parse, format, split, simplify  ← pure, 100% unit-tested
-│  ├─ supabase/    # server.ts, client.ts, middleware.ts, database.types.ts
+│  ├─ supabase/    # server.ts, client.ts, proxy.ts, database.types.ts
 │  ├─ actions/     # server actions: expenses.ts (create, update, delete), settlements.ts (record, cancel), groups.ts, invites.ts
 │  ├─ queries/     # read helpers: dashboard.ts, groups.ts, activity.ts, stats.ts
 │  └─ validation/  # zod schemas shared by forms and actions
@@ -103,7 +104,7 @@ v1 default when you asked to proceed (any of these can still be changed — just
 
 | # | Decision | Final choice | Status |
 |---|---|---|---|
-| **D1** | Interface language & number format | English UI; per-user number format, default Argentine (`$ 1.260,50`). Strings kept in one place so Spanish can be added later. | Adopted |
+| **D1** | Interface language & number format | English UI; per-user number format, default Argentine (`$1.260,50`). Strings kept in one place so Spanish can be added later. | Adopted |
 | **D2** | Currencies | One currency per group, no conversion. | Adopted |
 | **D3** | Placeholder members | Yes: add "Tomi" by name; he claims that member when he joins. | Adopted |
 | **D4** | Login methods | Email + password, plus magic link. Google later. | Adopted |
@@ -176,15 +177,22 @@ at the end of every phase.
 
 **Done when:** you open the Vercel link on your phone and the gallery/static screens match the moodboard's feel.
 
+**Status: built** (Next.js 16, Tailwind 4). Pages: `/` Home preview, `/preview/add-expense` (interactive:
+amount parsing, equal/custom/percent with live validation, summary before saving), `/design` gallery.
+GitHub Actions runs lint, type-check, tests and build on every push. Remaining: **connect Vercel** (needs
+your account — 5 minutes, guided). Brought forward from Phase 1 because the previews needed them:
+`lib/money` format, parse, split and balances, with 40 tests.
+
 ### Phase 1 — Money core (pure logic, no UI)
-- `lib/money`: parse, format, equal/exact/percent split, net balance, debt simplification.
+- `lib/money`: parse, format, equal/exact/percent split, net balance, debt simplification *(first versions exist from Phase 0)*.
+- Add the remaining pieces: exact-split validation helper, settlement limit checks in all UI paths, balance-effect preview for edits/deletes, and turn the pre-Phase-0 simulation (§2.2) into property tests.
 - Exhaustive unit tests incl. property tests ("for 10,000 random inputs, shares always sum to the amount").
 
 **Done when:** test suite green; every edge case in DATA_MODEL §5 & §8 has a test.
 
 ### Phase 2 — Database, auth & security
 - Migrations: all tables, constraints, invariant triggers, RLS policies, helper functions, balance views.
-- Supabase Auth (email/password + magic link), profile auto-creation, login/signup/reset screens, session middleware, protected routes.
+- Supabase Auth (email/password + magic link), profile auto-creation, login/signup/reset screens, session proxy, protected routes.
 - RLS test suite (outsider sees nothing, non-member RPC calls fail).
 
 **Done when:** you can sign up, log in, log out; RLS tests prove isolation.

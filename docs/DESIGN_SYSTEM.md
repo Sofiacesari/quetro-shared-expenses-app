@@ -149,7 +149,7 @@ Everything else relies on surface colour difference, not shadow.
 
 | Component | Spec (from moodboard) |
 |---|---|
-| **Wordmark** | "quetro." lowercase, heavy weight, charcoal, tight tracking, full stop in charcoal. SVG, not live text. |
+| **Wordmark** | "quetro." lowercase, heavy weight, charcoal, tight tracking, full stop in charcoal. Set in Plus Jakarta Sans ExtraBold, −4.5% tracking (`components/brand/Wordmark.tsx`); the app icon uses the duck only. |
 | **Duck mark** | Flat charcoal silhouette with orange beak. Sizes 20 / 32 / 64. Used in: login, app icon, empty states (small), PWA splash. Never animated as a character. |
 | **Button / primary** | Pill, height 52 (lg) / 44 (md), fill `accent.action`, white 600 text, optional leading icon. Full-width at the bottom of forms. |
 | **Button / secondary** | Pill, transparent, 1px `border.strong`, charcoal text. |
