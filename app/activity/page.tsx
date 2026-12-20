@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
-import { Suspense, type ReactNode } from "react";
+import { Suspense } from "react";
 import Link from "next/link";
 import { History } from "lucide-react";
+import { ActivityHeader } from "@/components/activity/ActivityHeader";
 import { EventRow } from "@/components/activity/EventRow";
+import { Chip, Chips } from "@/components/ui/Chips";
 import { ExpenseRow } from "@/components/expenses/ExpenseRow";
 import { SettlementRow } from "@/components/settle/SettlementRow";
 import { AppScreen } from "@/components/ui/AppScreen";
@@ -13,7 +15,6 @@ import { SectionHeader } from "@/components/ui/SectionHeader";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { ACTIVITY_FILTERS, getActivity, type ActivityFilter, type ActivityItem } from "@/lib/activity";
 import { dayHeading, timeOf } from "@/lib/dates";
-import { cn } from "@/lib/cn";
 
 export const metadata: Metadata = { title: "Activity" };
 
@@ -28,20 +29,7 @@ const FILTER_LABELS: Record<ActivityFilter, string> = {
 export default function ActivityPage({ searchParams }: PageProps<"/activity">) {
   return (
     <AppScreen tab="activity">
-      <header className="pt-6">
-        <h1 className="text-title-lg font-semibold">Activity</h1>
-      </header>
-      <div className="bg-sunken mt-4 flex gap-1 rounded-full p-1" aria-label="Activity sections">
-        <span className="text-body bg-inverse flex h-10 flex-1 items-center justify-center rounded-full font-semibold text-white">
-          History
-        </span>
-        <span
-          className="text-body text-ink-3 flex h-10 flex-1 items-center justify-center rounded-full font-semibold"
-          title="Coming soon"
-        >
-          Insights · soon
-        </span>
-      </div>
+      <ActivityHeader active="history" />
       <Suspense fallback={<FeedSkeleton />}>
         <Feed searchParams={searchParams} />
       </Suspense>
@@ -193,33 +181,6 @@ function Row({ item, showGroup }: { item: ActivityItem; showGroup: boolean }) {
     );
   }
   return <EventRow event={item} caption={`${timeOf(item.at)}${where}`} />;
-}
-
-function Chips({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <nav
-      aria-label={label}
-      className="-mx-5 mt-4 flex [scrollbar-width:none] gap-2 overflow-x-auto px-5 pb-1 [&::-webkit-scrollbar]:hidden"
-    >
-      {children}
-    </nav>
-  );
-}
-
-function Chip({ href, active, children }: { href: string; active: boolean; children: ReactNode }) {
-  return (
-    <Link
-      href={href}
-      scroll={false}
-      aria-current={active ? "true" : undefined}
-      className={cn(
-        "text-body flex h-9 shrink-0 items-center rounded-full px-4 font-medium whitespace-nowrap transition-colors",
-        active ? "bg-inverse text-white" : "border-line-strong text-ink hover:bg-sunken border",
-      )}
-    >
-      {children}
-    </Link>
-  );
 }
 
 function FeedSkeleton() {

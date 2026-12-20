@@ -127,6 +127,8 @@ v1 default when you asked to proceed (any of these can still be changed — just
 | **D20** | Deleting an expense | Permanent, after a confirmation. No undo in v1. | **You** |
 | **D21** | Records involving a member who has left | Locked: such expenses can't be edited/deleted and such settlements can't be cancelled. | **You** (extended to settlements for consistency, see DATA_MODEL §8) |
 | **D22** | Emails | None: no confirmation, no magic link, no email reset. It's for friends; an email sender needs a domain. Owner resets forgotten passwords with SQL. Can be added later. | **You** |
+| **D23** | Spending statistics | Computed in the app from expenses read through RLS, not a `spending_stats` database function. A few friends' expenses are small; no extra migration on prod. Easy to move into the database later. | Adopted |
+| **D24** | Category chart | Ranked horizontal bars in one colour instead of a donut: close amounts are easier to compare, and 9 category colours can't be told apart reliably by colour-blind people. Amounts and % are always printed. | Adopted |
 
 ### 2.1 Simplicity pass (keep the interface simple, no unnecessary admin)
 Removed or simplified from earlier drafts:
@@ -329,6 +331,19 @@ group's "See all" opens just that group; Mateo sees only the group he's in, from
 
 ### Phase 7 — Insights (statistics)
 - `spending_stats` RPC; Insights tab with period selector; by category (donut), by group (bars), by month (bars).
+
+**Status: built.**
+| What | Where |
+|---|---|
+| Insights: period (this month / last 3 months / this year), group chips (one "All groups" per currency, never converted), "My share" vs "Group total" for one group | `app/activity/insights/page.tsx` |
+| Hero total with expense count; by category and by group as ranked bars with amount and % (D24); by month for the last 6 months or this year, tap a bar to read it, "See as a table" | `components/insights/RankedBars.tsx`, `components/insights/MonthBars.tsx` |
+| The numbers: periods, my share vs total, months, percentages that add to 100 — payments never counted (D23) | `lib/insights/stats.ts` (+ 8 tests), `lib/insights/load.ts` |
+| History / Insights switch shared by both Activity screens | `components/activity/ActivityHeader.tsx` |
+
+Tested in two phone browsers against `quetro-dev` with expenses in August, November and December across two groups
+plus a $500 payment: Sofi's share this month $13.000 (Travel 69% · Food 23% · Groceries 8%), last 3 months
+$15.000, this year $15.500; tapping November reads $2.000; the couple group's total this year $13.000 vs her share
+$6.500; Mateo sees only his $4.000. The payment changed none of the numbers. All matched the hand calculation.
 
 ### Phase 8 — PWA, polish & launch
 - Web app manifest, icons, splash/theme colours, install prompt hint, offline read-only shell.

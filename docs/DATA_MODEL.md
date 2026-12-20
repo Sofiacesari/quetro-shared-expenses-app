@@ -382,7 +382,7 @@ Postgres function** called via `supabase.rpc(...)`, which runs in a single trans
 leave at the same instant an expense involving them is edited, and two settlements can't both slip under
 the §4.5 limit.
 
-`spending_stats(from, to, group_id?)` (read-only, for Insights) is added in Phase 6.
+Insights needs no database function: statistics are computed in the app from expenses read through RLS (D23).
 
 **Errors.** Every refusal is raised with `message` = an error code, `detail` = JSON extras (e.g.
 `{"max": 40000}`), `hint` = `quetro`. Money codes are the ones in `lib/money/errors.ts`; the database adds:

@@ -181,9 +181,9 @@ Everything else relies on surface colour difference, not shadow.
 | **Empty state** | Small duck mark or horizon arc, title, one sentence, primary action. |
 
 ### Charts
-- **Donut** (category share): 12px stroke, rounded caps, 2px gaps, total in the centre in `display-md`.
-- **Horizontal bars** (by group, by category list): 8px bars, `radius-full`, label left, amount right.
-- **Monthly bars**: vertical rounded bars, current month in orange, past months in sand-300; no gridlines, one baseline; value on tap.
+- ~~Donut~~ — replaced by ranked bars (D24).
+- **Horizontal bars** (by group, by category): 8px bars in brand orange on a `sunken` track, `radius-full`, ranked largest first, label left, amount and % right.
+- **Monthly bars**: vertical rounded bars, current month in orange, past months in sand-400; no gridlines, one baseline; value on tap, plus a "See as a table" view.
 - No 3D, no legends far from data, no more than 9 colours.
 Implemented as small custom SVG components (decision D11) so they match the art direction exactly.
 

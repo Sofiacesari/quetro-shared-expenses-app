@@ -88,7 +88,7 @@ async function Home({ searchParams }: Pick<PageProps<"/">, "searchParams">) {
                   <Link
                     href="/groups"
                     aria-label="See your groups"
-                    className="bg-brand-soft text-owe flex size-10 items-center justify-center rounded-full"
+                    className="bg-action hover:bg-action-hover flex size-10 items-center justify-center rounded-full text-white"
                   >
                     <ChevronRight size={20} aria-hidden="true" />
                   </Link>

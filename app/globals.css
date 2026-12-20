@@ -68,6 +68,7 @@
   --color-ink-3: var(--color-neutral-500); /* placeholders / disabled only */
 
   --color-brand: var(--color-orange-500); /* icons, active tab, chips, focus */
+  --color-brand-soft: var(--color-orange-50); /* selected period, soft highlights */
   --color-action: var(--color-orange-600); /* primary button fill */
   --color-action-hover: var(--color-orange-700);
 
