@@ -9,9 +9,12 @@ Tailwind CSS and Supabase.
 
 **Live preview: https://quetro-one.vercel.app**
 
-**Phases 0–7 done:** design system, the money core (exact splitting, balances, settle-up rules,
-91 tests), and the Supabase database with its security rules (108 rule checks plus a randomized
-cross-check), accounts, groups with invite links, expenses (add, edit, delete), and settling up (full or partial payments, balances, the real Home), the activity history, and spending insights. You can open:
+**All phases (0–8) done:** design system, the money core (exact splitting, balances, settle-up rules,
+spending statistics; 99 tests), the Supabase database with its security rules (108 rule checks plus a randomized
+cross-check), accounts, groups with invite links, expenses (add, edit, delete), settling up (full or partial
+payments), Home, the activity history, insights, and installing it on your phone. An end-to-end test covers the
+main flow, and every screen passes an accessibility scan. Launch checklist, backups and password resets:
+`docs/OPERATIONS.md`. You can open:
 
 | Page                   | What it shows                                                                                               |
 | ---------------------- | ----------------------------------------------------------------------------------------------------------- |

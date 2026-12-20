@@ -26,13 +26,18 @@ export function TabBar({ active }: { active: string }) {
           const isActive = key === active;
           const content = (
             <>
-              <Icon size={22} strokeWidth={1.75} aria-hidden="true" />
-              <span className="text-micro font-medium">{label}</span>
+              <Icon
+                size={22}
+                strokeWidth={1.75}
+                aria-hidden="true"
+                className={isActive ? "text-brand" : undefined}
+              />
+              <span className={cn("text-micro font-medium", isActive && "text-orange-700")}>{label}</span>
             </>
           );
           const cls = cn(
             "flex h-full flex-col items-center justify-center gap-1",
-            isActive ? "text-brand" : "text-ink-2",
+            isActive ? "font-semibold" : "text-ink-2",
           );
           return (
             <li key={key}>

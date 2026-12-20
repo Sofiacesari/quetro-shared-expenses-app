@@ -129,6 +129,7 @@ v1 default when you asked to proceed (any of these can still be changed — just
 | **D22** | Emails | None: no confirmation, no magic link, no email reset. It's for friends; an email sender needs a domain. Owner resets forgotten passwords with SQL. Can be added later. | **You** |
 | **D23** | Spending statistics | Computed in the app from expenses read through RLS, not a `spending_stats` database function. A few friends' expenses are small; no extra migration on prod. Easy to move into the database later. | Adopted |
 | **D24** | Category chart | Ranked horizontal bars in one colour instead of a donut: close amounts are easier to compare, and 9 category colours can't be told apart reliably by colour-blind people. Amounts and % are always printed. | Adopted |
+| **D25** | Offline | The service worker keeps only the app's own files (scripts, styles, fonts, icons), never pages with groups or amounts. Offline, you get a "You're offline" screen rather than a read-only copy: no stale balances, and nothing private left on a shared or lost phone. Inside the app, navigations and saves wait and retry by themselves (Next.js `useOffline`). | Adopted |
 
 ### 2.1 Simplicity pass (keep the interface simple, no unnecessary admin)
 Removed or simplified from earlier drafts:
@@ -351,6 +352,23 @@ $6.500; Mateo sees only his $4.000. The payment changed none of the numbers. All
 - Playwright e2e for the main flows on a mobile viewport; production Supabase project; backups note; production deploy.
 
 **Done when:** installed on your and your friends' phones, used instead of Splitwise.
+
+**Status: built** — what's left is yours: the launch checklist in `docs/OPERATIONS.md` (check Vercel's
+production settings point at quetro-prod, then install it on your phones).
+| What | Where |
+|---|---|
+| Installable app: PNG icons (192, 512, maskable, Apple), manifest with shortcuts (Add expense, Activity), theme colour | `app/manifest.ts`, `public/icons/`, `app/apple-icon.png`, `scripts/make-icons.mjs` |
+| "Add Quetro to your home screen" card on Home (Install button on Android/Chrome, Share → Add to Home Screen steps on iPhone; hidden once installed or closed) | `components/pwa/InstallHint.tsx` |
+| Service worker: app files cached, offline screen, never stores private pages (D25) | `public/sw.js`, `app/offline/page.tsx`, `components/pwa/ServiceWorker.tsx` |
+| Offline strip in the app; navigations and saves retry by themselves | `components/pwa/OfflineBanner.tsx`, `next.config.ts` |
+| Accessibility: axe scan of 20 screens → 0 violations. Darker secondary/tertiary text (all ≥ 4.5:1), active tab label in dark orange, selected category tile on the button orange, one main heading per screen | `app/globals.css`, `components/ui/TabBar.tsx`, `components/ui/TopBar.tsx` |
+| Security headers (no framing, no sniffing, private referrer, no camera/mic/location) | `next.config.ts` |
+| End-to-end test of the brief's scenario on a phone screen (sign-up, invite, split, over-limit blocked, partial payment, cancel by recorder only, edit after payment, settle to zero, history, insights) | `e2e/couple.spec.ts`, `npm run e2e` |
+| Operations guide: launch checklist, password resets, backups, how to test | `docs/OPERATIONS.md` |
+
+Checked: prod's database matches dev's exactly (tables, policies, function code fingerprint) and its auth settings
+point at quetro-one.vercel.app; the e2e test passes (14 s); offline, a phone with the app installed shows "You're
+offline" and recovers with Try again; on a laptop the app stays a centred phone-width column.
 
 ### Later (v1.x / v2)
 Optional edit history / Undo for deletes · editing settlements · owner moderation of others' expenses · per-expense "paid back" status · photo covers & avatars (Storage) · Google login · realtime updates · push reminders · recurring expenses ·

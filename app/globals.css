@@ -64,8 +64,8 @@
   --color-line-strong: rgb(37 35 29 / 0.16);
 
   --color-ink: var(--color-neutral-900); /* primary text */
-  --color-ink-2: var(--color-neutral-600); /* secondary text (4.75:1) */
-  --color-ink-3: var(--color-neutral-500); /* placeholders / disabled only */
+  --color-ink-2: #625c53; /* secondary text: ≥5.2:1 on canvas, surface and sunken (Phase 8 audit) */
+  --color-ink-3: #6c665c; /* tertiary text, placeholders: ≥4.5:1 everywhere (Phase 8 audit) */
 
   --color-brand: var(--color-orange-500); /* icons, active tab, chips, focus */
   --color-brand-soft: var(--color-orange-50); /* selected period, soft highlights */

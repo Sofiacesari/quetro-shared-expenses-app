@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
+import { ServiceWorker } from "@/components/pwa/ServiceWorker";
 
 // Plus Jakarta Sans, as specified on the moodboard. next/font downloads it at build
 // time and serves it from our own domain (no request to Google from users' phones).
@@ -27,7 +28,10 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${jakarta.variable} h-full antialiased`}>
-      <body className="bg-canvas text-ink min-h-full">{children}</body>
+      <body className="bg-canvas text-ink min-h-full">
+        {children}
+        <ServiceWorker />
+      </body>
     </html>
   );
 }

@@ -11,7 +11,9 @@
     "test": "vitest run",
     "format": "prettier --write .",
     "db:test": "scripts/db-test.sh cotldcypbjduhpimzwyz",
-    "db:types": "scripts/db-types.sh"
+    "db:types": "scripts/db-types.sh",
+    "e2e": "playwright test",
+    "icons": "node scripts/make-icons.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",
@@ -23,6 +25,7 @@
     "server-only": "^0.0.1"
   },
   "devDependencies": {
+    "@playwright/test": "^1.63.0",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^22.20.8",
     "@types/react": "^19",

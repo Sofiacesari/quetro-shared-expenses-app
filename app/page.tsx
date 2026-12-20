@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { ChevronRight, Plus } from "lucide-react";
 import { FormNotice } from "@/components/auth/FormBits";
+import { InstallHint } from "@/components/pwa/InstallHint";
 import { DuckMark } from "@/components/brand/DuckMark";
 import { Wordmark } from "@/components/brand/Wordmark";
 import { ExpenseRow } from "@/components/expenses/ExpenseRow";
@@ -56,6 +57,8 @@ async function Home({ searchParams }: Pick<PageProps<"/">, "searchParams">) {
           <span className="border-brand border-b-2 pb-0.5">{firstName}</span>
         </h1>
       </section>
+
+      <InstallHint />
 
       {query.settled && (
         <div className="mt-5">

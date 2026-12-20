@@ -75,6 +75,7 @@ async function Expense({ params, searchParams }: PageProps<"/expenses/[id]">) {
           </Link>
         }
         title={money.groupName}
+        titleAs="p"
       />
 
       {(saved || settled) && (
