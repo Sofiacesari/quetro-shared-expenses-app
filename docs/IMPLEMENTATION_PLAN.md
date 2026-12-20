@@ -218,14 +218,15 @@ Phase 2's database tests will replay the same scenarios against Postgres and com
 **Status: built.**
 | What | Where |
 |---|---|
-| Schema, security rules, write functions | `supabase/migrations/` (applied to `quetro-dev`) |
+| Schema, security rules, write functions | `supabase/migrations/` (applied to `quetro-dev` and `quetro-prod`) |
 | Database tests: 108 rule checks + randomized cross-check vs `ledger.ts` | `supabase/tests/`, `npm run db:test` |
 | Generated database types | `lib/supabase/database.types.ts`, `npm run db:types` |
 | Session refresh & protected pages | `proxy.ts`, `lib/supabase/session.ts` |
 | Log in (password or emailed link), sign up, forgot/new password, account page, log out | `app/(auth)/`, `app/account/`, `lib/auth-actions.ts` |
 | Email links (confirm, login, reset) | `app/auth/confirm/route.ts` |
 
-Still to do outside the code: apply the migrations to `quetro-prod`, and set up a custom email sender (SMTP)
+The same migrations are applied to `quetro-prod` (identical tables, rules and functions).
+Still to do outside the code: set up a custom email sender (SMTP)
 — Supabase's built-in sender only emails your own team's addresses, about 2 emails an hour, so friends couldn't
 confirm their accounts. Branded email templates (stored in `supabase/email-templates.json`) can be applied once
 SMTP is set up.
