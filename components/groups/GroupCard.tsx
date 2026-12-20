@@ -6,11 +6,11 @@ import { cn } from "@/lib/cn";
 import { GroupCover } from "./GroupCover";
 
 /** Groups overview row: cover · name · members · my balance in this group. */
-export function GroupCard({ group }: { group: GroupSummary }) {
+export function GroupCard({ group, href }: { group: GroupSummary; href?: string }) {
   const net = group.myNet;
   return (
     <Link
-      href={`/groups/${group.id}`}
+      href={href ?? `/groups/${group.id}`}
       className="bg-surface shadow-card rounded-card flex items-center gap-4 p-3.5 pr-4 transition-transform active:scale-[0.99]"
     >
       <GroupCover cover={group.cover} type={group.type} size={64} />

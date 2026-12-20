@@ -18,8 +18,22 @@ export type ExpenseItem = {
   method: "equal" | "exact" | "percent";
   notes: string | null;
   updatedAt: string;
+  createdAt: string;
   /** Rows as stored: share and (percent splits) the percentage entered. */
   splits: { memberId: string; share: number; percentBp: number | null }[];
+};
+
+export type SettlementItem = {
+  id: string;
+  from: string;
+  to: string;
+  amount: number;
+  date: string;
+  note: string | null;
+  recordedBy: string;
+  createdAt: string;
+  cancelledAt: string | null;
+  cancelledBy: string | null;
 };
 
 /**
@@ -34,6 +48,8 @@ export type GroupMoney = {
   /** Join order (this order decides who absorbs rounding cents). */
   members: MoneyMember[];
   expenses: ExpenseItem[];
+  /** Newest first, cancelled ones included (they stay in history). */
+  settlements: SettlementItem[];
   ledger: Ledger;
 };
 
@@ -70,8 +86,12 @@ export async function getGroupMoney(groupId: string): Promise<GroupMoney | null>
       .order("created_at", { ascending: false }),
     supabase
       .from("settlements")
-      .select("id, from_member_id, to_member_id, amount_minor, created_by_member_id, cancelled_at")
-      .eq("group_id", groupId),
+      .select(
+        "id, from_member_id, to_member_id, amount_minor, settled_on, note, created_by_member_id, created_at, cancelled_at, cancelled_by_member_id",
+      )
+      .eq("group_id", groupId)
+      .order("settled_on", { ascending: false })
+      .order("created_at", { ascending: false }),
   ]);
   if (!group || !members) return null;
   const me = members.find((m) => m.user_id === uid && !m.left_at);
@@ -96,9 +116,23 @@ export async function getGroupMoney(groupId: string): Promise<GroupMoney | null>
     method: e.split_method as ExpenseItem["method"],
     notes: e.notes,
     updatedAt: e.updated_at,
+    createdAt: e.created_at,
     splits: e.expense_splits
       .map((s) => ({ memberId: s.member_id, share: s.share_minor, percentBp: s.percent_bp }))
       .sort((a, b) => (order.get(a.memberId) ?? 0) - (order.get(b.memberId) ?? 0)),
+  }));
+
+  const settlementItems: SettlementItem[] = (settlements ?? []).map((s) => ({
+    id: s.id,
+    from: s.from_member_id,
+    to: s.to_member_id,
+    amount: s.amount_minor,
+    date: s.settled_on,
+    note: s.note,
+    recordedBy: s.created_by_member_id,
+    createdAt: s.created_at,
+    cancelledAt: s.cancelled_at,
+    cancelledBy: s.cancelled_by_member_id,
   }));
 
   const ledger: Ledger = {
@@ -111,13 +145,14 @@ export async function getGroupMoney(groupId: string): Promise<GroupMoney | null>
       split: splitInputOf(e),
       shares: e.splits.filter((s) => s.share > 0).map((s) => ({ memberId: s.memberId, amount: s.share })),
     })),
-    settlements: (settlements ?? []).map((s): SettlementRecord => ({
+    // Oldest first, as they happened.
+    settlements: [...settlementItems].reverse().map((s): SettlementRecord => ({
       id: s.id,
-      from: s.from_member_id,
-      to: s.to_member_id,
-      amount: s.amount_minor,
-      recordedBy: s.created_by_member_id,
-      cancelled: Boolean(s.cancelled_at),
+      from: s.from,
+      to: s.to,
+      amount: s.amount,
+      recordedBy: s.recordedBy,
+      cancelled: Boolean(s.cancelledAt),
     })),
   };
 
@@ -128,6 +163,7 @@ export async function getGroupMoney(groupId: string): Promise<GroupMoney | null>
     meId: me.id,
     members: memberList,
     expenses: items,
+    settlements: settlementItems,
     ledger,
   };
 }
@@ -140,8 +176,49 @@ export async function groupOfExpense(expenseId: string): Promise<string | null> 
   return data?.group_id ?? null;
 }
 
+/** The group a settlement belongs to (RLS: null if I can't see it). */
+export async function groupOfSettlement(settlementId: string): Promise<string | null> {
+  if (!/^[0-9a-f-]{36}$/i.test(settlementId)) return null;
+  const supabase = await createClient();
+  const { data } = await supabase.from("settlements").select("group_id").eq("id", settlementId).maybeSingle();
+  return data?.group_id ?? null;
+}
+
 /** My effect from one expense: > 0 I lent, < 0 I owe, 0 not involved. */
 export function impactOn(e: ExpenseItem, memberId: string): number {
   const mine = e.splits.find((s) => s.memberId === memberId)?.share ?? 0;
   return (e.paidBy === memberId ? e.amount : 0) - mine;
+}
+
+export type HistoryItem =
+  | { kind: "expense"; date: string; createdAt: string; expense: ExpenseItem }
+  | { kind: "settlement"; date: string; createdAt: string; settlement: SettlementItem };
+
+/** Expenses and payments in one list, newest first (by day, then by when they were added). */
+export function historyOf(money: Pick<GroupMoney, "expenses" | "settlements">): HistoryItem[] {
+  const items: HistoryItem[] = [
+    ...money.expenses.map((e) => ({
+      kind: "expense" as const,
+      date: e.date,
+      createdAt: e.createdAt,
+      expense: e,
+    })),
+    ...money.settlements.map((s) => ({
+      kind: "settlement" as const,
+      date: s.date,
+      createdAt: s.createdAt,
+      settlement: s,
+    })),
+  ];
+  return items.sort((a, b) =>
+    a.date !== b.date
+      ? a.date < b.date
+        ? 1
+        : -1
+      : a.createdAt < b.createdAt
+        ? 1
+        : a.createdAt > b.createdAt
+          ? -1
+          : 0,
+  );
 }

@@ -1,5 +1,5 @@
 import { Avatar } from "@/components/ui/Avatar";
-import { Button } from "@/components/ui/Button";
+import { Button, ButtonLink } from "@/components/ui/Button";
 import { Amount } from "@/components/money/Amount";
 import type { CurrencyCode } from "@/lib/money/currencies";
 import { cn } from "@/lib/cn";
@@ -14,6 +14,7 @@ export function DebtRow({
   minor,
   currency,
   group,
+  href,
   onSettle,
 }: {
   person: string;
@@ -21,6 +22,8 @@ export function DebtRow({
   minor: number;
   currency: CurrencyCode;
   group?: string;
+  /** Where the button goes (the settle sheet). */
+  href?: string;
   onSettle?: () => void;
 }) {
   const owesYou = direction === "owes-you";
@@ -38,13 +41,19 @@ export function DebtRow({
         />
         {group && <div className="text-caption text-ink-2 truncate">{group}</div>}
       </div>
-      <Button
-        variant={owesYou ? "secondary" : "primary"}
-        className="text-caption h-9 px-4"
-        onClick={onSettle}
-      >
-        {owesYou ? "Mark as paid" : "Settle up"}
-      </Button>
+      {href ? (
+        <ButtonLink href={href} variant={owesYou ? "secondary" : "primary"} className="text-caption h-9 px-4">
+          {owesYou ? "Mark as paid" : "Settle up"}
+        </ButtonLink>
+      ) : (
+        <Button
+          variant={owesYou ? "secondary" : "primary"}
+          className="text-caption h-9 px-4"
+          onClick={onSettle}
+        >
+          {owesYou ? "Mark as paid" : "Settle up"}
+        </Button>
+      )}
     </div>
   );
 }

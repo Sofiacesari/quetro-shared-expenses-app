@@ -10,7 +10,7 @@ export type FormState = { error?: string; values?: Record<string, string> } | un
 const MIN_PASSWORD = 8;
 
 /** Only same-site paths, so a crafted ?next= can't send people to another website. */
-function safeNext(value: FormDataEntryValue | null, fallback = "/account"): string {
+function safeNext(value: FormDataEntryValue | null, fallback = "/"): string {
   const next = typeof value === "string" ? value : "";
   return next.startsWith("/") && !next.startsWith("//") && !next.startsWith("/\\") ? next : fallback;
 }

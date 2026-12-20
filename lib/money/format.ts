@@ -113,3 +113,8 @@ export function formatPercent(bp: number, locale = DEFAULT_LOCALE): string {
     ) + "%"
   );
 }
+
+/** Minor units → what you'd type in an input (es-AR): 126050 → "1260,50", 100000 → "1000". */
+export function toInputText(minor: number, decimals: number): string {
+  return toDecimalString(minor, decimals).replace(/\.0+$/, "").replace(".", ",");
+}

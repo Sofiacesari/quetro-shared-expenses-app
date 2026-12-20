@@ -285,8 +285,25 @@ Phase 2 database tests and cross-check.
 
 **Done when:** you and your boyfriend can add an expense, pay back in parts, and see the debt reach zero, with full history visible.
 
+**Status: built** (the Home part of Phase 6 was pulled forward, since Home is where debts are settled from).
+| What | Where |
+|---|---|
+| Settle up / Mark as paid sheet: full amount pre-filled, Full / Half, partial amounts, "Remaining after this", date, note; can't pay more than is owed | `components/settle/SettleForm.tsx`, `app/groups/[id]/settle/` |
+| Balances screen: outstanding debts (buttons only on debts that involve you), everyone's balance, payment history | `app/groups/[id]/balances/page.tsx` |
+| Payment details; "Cancel payment" for whoever recorded it (stays in history, struck through) | `app/settlements/[id]/page.tsx`, `components/settle/CancelSettlementButton.tsx` |
+| Group history mixes expenses and payments, newest first; "Settle up" button under the balance card | `app/groups/[id]/page.tsx`, `historyOf()` in `lib/expenses/queries.ts` |
+| Settle up / Mark as paid from an expense you didn't pay for | `app/expenses/[id]/page.tsx` |
+| Real Home: greeting, overall balance per currency, outstanding debts across groups with buttons, recent activity, Add expense (asks which group if you have several) | `app/page.tsx`, `lib/home.ts`, `app/expenses/new/` |
+| Record / cancel actions | `lib/settlements/actions.ts` |
+
+Tested in two phone browsers against `quetro-dev` (the brief's scenario): $2.000 equal → Mateo owes $1.000 →
+typing $5.000 is blocked ("The most that can be paid back here is $1.000") → $600 with note → "$400 remaining" →
+Sofi sees "Mateo owes you $400"; Sofi can't cancel Mateo's payment, Mateo can → back to $1.000, the cancelled
+payment stays struck through; $600 again, then Sofi edits the expense to $3.000 → the payment is untouched and
+Mateo owes $900 → Sofi marks $900 as paid → everyone settled, Home says "All settled up".
+
 ### Phase 6 — Home dashboard & activity
-- Home: greeting, overall balance per currency, you owe / owed, **outstanding debts list with Mark as paid / Settle up buttons**, recent activity, FAB.
+- ~~Home~~ (built in Phase 5).
 - Activity history feed (all groups + per group): current expenses, settlements (cancelled ones struck through), member events, filters. No edit history.
 - Empty/loading/error states everywhere.
 

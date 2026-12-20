@@ -22,6 +22,7 @@ import { debts, deleteExpense as deleteFromLedger } from "@/lib/money/ledger";
 import { describeDebts } from "@/lib/money/messages";
 import { previewForMember } from "@/lib/money/preview";
 import { cn } from "@/lib/cn";
+import { settleHref } from "@/lib/settlements/links";
 
 export const metadata: Metadata = { title: "Expense" };
 
@@ -37,7 +38,7 @@ export default function ExpensePage({ params, searchParams }: PageProps<"/expens
 
 async function Expense({ params, searchParams }: PageProps<"/expenses/[id]">) {
   const { id } = await params;
-  const { saved } = await searchParams;
+  const { saved, settled } = await searchParams;
   const groupId = await groupOfExpense(id);
   const money = groupId ? await getGroupMoney(groupId) : null;
   const e = money?.expenses.find((x) => x.id === id);
@@ -76,9 +77,11 @@ async function Expense({ params, searchParams }: PageProps<"/expenses/[id]">) {
         title={money.groupName}
       />
 
-      {saved && (
+      {(saved || settled) && (
         <div className="mt-2">
-          <FormNotice>Saved. Balances are up to date.</FormNotice>
+          <FormNotice>
+            {settled ? "Payment recorded. Balances are up to date." : "Saved. Balances are up to date."}
+          </FormNotice>
         </div>
       )}
 
@@ -137,7 +140,16 @@ async function Expense({ params, searchParams }: PageProps<"/expenses/[id]">) {
                 : `Right now ${name(e.paidBy)} owes you ${formatMoney(between.amount, money.currency)} in this group.`
               : `You and ${name(e.paidBy)} are settled up in this group.`}
           </p>
-          <p className="text-caption text-ink-3 mt-1">Settling up arrives in the next phase.</p>
+          {between && !left(e.paidBy) && (
+            <ButtonLink
+              href={settleHref(money.groupId, between.from, between.to, `/expenses/${e.id}`)}
+              variant="secondary"
+              full
+              className="mt-3"
+            >
+              {between.from === money.meId ? "Settle up" : "Mark as paid"}
+            </ButtonLink>
+          )}
         </Card>
       )}
 

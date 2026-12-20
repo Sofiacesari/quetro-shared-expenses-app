@@ -9,7 +9,7 @@ import { FormError, LabeledField, SubmitButton } from "./FormBits";
 
 export function LoginForm() {
   const params = useSearchParams();
-  const next = params.get("next") ?? "/account";
+  const next = params.get("next") ?? "/";
   const [state, login] = useActionState(signIn, undefined);
   const error =
     state?.error ??
@@ -50,7 +50,7 @@ export function LoginForm() {
       <p className="text-body text-ink-2 text-center">
         New here?{" "}
         <Link
-          href={`/signup${next !== "/account" ? `?next=${encodeURIComponent(next)}` : ""}`}
+          href={`/signup${next !== "/" ? `?next=${encodeURIComponent(next)}` : ""}`}
           className="text-owe font-semibold"
         >
           Create an account

@@ -5,7 +5,7 @@ import { cn } from "@/lib/cn";
 type Tab = { key: string; label: string; icon: LucideIcon; href?: string };
 
 const TABS: Tab[] = [
-  { key: "home", label: "Home", icon: House },
+  { key: "home", label: "Home", icon: House, href: "/" },
   { key: "groups", label: "Groups", icon: Users, href: "/groups" },
   { key: "activity", label: "Activity", icon: ChartColumn },
   { key: "profile", label: "Profile", icon: User, href: "/account" },

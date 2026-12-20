@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useSyncExternalStore, useTransition } from "react";
+import { useState, useTransition } from "react";
 import { AlertTriangle, ChevronDown, Equal, Percent, SlidersHorizontal, X } from "lucide-react";
 import { Avatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
@@ -16,7 +16,8 @@ import { saveExpense } from "@/lib/expenses/actions";
 import type { MoneyMember } from "@/lib/expenses/queries";
 import type { CurrencyCode } from "@/lib/money/currencies";
 import { minorUnitsOf } from "@/lib/money/currencies";
-import { formatMoney, toDecimalString } from "@/lib/money/format";
+import { formatMoney, toInputText } from "@/lib/money/format";
+import { useToday } from "@/lib/use-today";
 import { addExpense, editExpense, type Ledger } from "@/lib/money/ledger";
 import { describeDebts, moneyErrorMessage, type MessageContext } from "@/lib/money/messages";
 import { parseMoney, parsePercent } from "@/lib/money/parse";
@@ -39,23 +40,6 @@ export type ExpenseFormInitial = {
   splits: { memberId: string; share: number; percentBp: number | null }[];
   notes: string;
 };
-
-/** Minor units / basis points → what you'd type: 126050 → "1260,50", 100000 → "1000". */
-function toInput(value: number, decimals: number): string {
-  return toDecimalString(value, decimals).replace(/\.0+$/, "").replace(".", ",");
-}
-
-/** Today's date on this device (YYYY-MM-DD), read only in the browser. */
-function useToday(): string {
-  return useSyncExternalStore(
-    () => () => {},
-    () => {
-      const d = new Date();
-      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-    },
-    () => "",
-  );
-}
 
 /**
  * Add or edit an expense (PRODUCT_SPEC §3.4–3.5). Splitting and validation run through the
@@ -88,7 +72,7 @@ export function ExpenseForm({
   const ctx: MessageContext = { currency, name };
 
   const [id] = useState(() => initial?.id ?? crypto.randomUUID());
-  const [amountText, setAmountText] = useState(initial ? toInput(initial.amount, decimals) : "");
+  const [amountText, setAmountText] = useState(initial ? toInputText(initial.amount, decimals) : "");
   const [description, setDescription] = useState(initial?.description ?? "");
   const [paidBy, setPaidBy] = useState(initial?.paidBy ?? meId);
   const [participants, setParticipants] = useState<string[]>(
@@ -97,12 +81,12 @@ export function ExpenseForm({
   const [method, setMethod] = useState<Method>(initial?.method ?? "equal");
   const [customText, setCustomText] = useState<Record<string, string>>(
     initial?.method === "exact"
-      ? Object.fromEntries(initial.splits.map((s) => [s.memberId, toInput(s.share, decimals)]))
+      ? Object.fromEntries(initial.splits.map((s) => [s.memberId, toInputText(s.share, decimals)]))
       : {},
   );
   const [percentText, setPercentText] = useState<Record<string, string>>(
     initial?.method === "percent"
-      ? Object.fromEntries(initial.splits.map((s) => [s.memberId, toInput(s.percentBp ?? 0, 2)]))
+      ? Object.fromEntries(initial.splits.map((s) => [s.memberId, toInputText(s.percentBp ?? 0, 2)]))
       : {},
   );
   const [categoryKey, setCategoryKey] = useState<CategoryKey>(initial?.category ?? "food");

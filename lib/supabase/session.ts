@@ -4,7 +4,7 @@ import type { Database } from "./database.types";
 import { supabaseEnv } from "./env";
 
 /** Pages anyone can open. Everything else needs an account. */
-const PUBLIC_PATHS = ["/", "/design", "/preview", "/login", "/signup", "/check-email", "/auth"];
+const PUBLIC_PATHS = ["/design", "/preview", "/login", "/signup", "/check-email", "/auth"];
 /** Pages that make no sense once you're signed in. */
 const SIGNED_OUT_ONLY = ["/login", "/signup", "/check-email"];
 
@@ -45,6 +45,6 @@ export async function updateSession(request: NextRequest) {
   };
 
   if (!signedIn && !matches(path, PUBLIC_PATHS)) return redirectTo("/login", true);
-  if (signedIn && matches(path, SIGNED_OUT_ONLY)) return redirectTo("/account");
+  if (signedIn && matches(path, SIGNED_OUT_ONLY)) return redirectTo("/");
   return response;
 }
