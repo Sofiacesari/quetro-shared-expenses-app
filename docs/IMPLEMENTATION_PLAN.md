@@ -54,7 +54,7 @@ quetro/
 │  ├─ (auth)/login, signup, reset-password/      # logged-out screens
 │  ├─ (app)/                                     # logged-in shell (tab bar / sidebar)
 │  │  ├─ page.tsx                                # Home dashboard
-│  │  ├─ groups/ page.tsx, new/, [groupId]/ (page, balances/, settle/, settings/)
+│  │  ├─ groups/ page.tsx, new/, [groupId]/ (page, balances/, settle/)  # group sheet opens over the page
 │  │  ├─ expenses/ new/, [expenseId]/ (page, edit/)  # add, details, edit (creator only)
 │  │  ├─ settlements/[settlementId]/page.tsx
 │  │  ├─ activity/ page.tsx                      # History | Insights
@@ -96,37 +96,65 @@ Migrations are applied to dev first, then prod, from the same SQL files.
 
 ---
 
-## 2. Decisions that need your approval
+## 2. Decision log (final for v1)
 
-My recommendation is marked ✅. Reply with the number and "ok" or your alternative.
+Status key: **You** = decided/approved explicitly by you · **Adopted** = my recommendation, adopted as the
+v1 default when you asked to proceed (any of these can still be changed — just say so).
 
-| # | Decision | Options | Recommendation |
+| # | Decision | Final choice | Status |
 |---|---|---|---|
-| **D1** | **Interface language & number format** | (a) English UI, numbers in your chosen locale (default Argentine `$ 1.260,50`); (b) Spanish UI; (c) both (i18n from day one, more work) | ✅ (a) English UI + per-user number format setting. Strings kept in one place so Spanish can be added later. |
-| **D2** | **Currencies** | One currency per group, no conversion / multi-currency inside a group | ✅ One per group in v1 (ARS, USD, EUR, … selectable). Dashboard totals shown per currency. |
-| **D3** | **Placeholder members** (add "Tomi" before he has an account, he claims it later) | Yes / No | ✅ Yes — essential for trips with people who never sign up. Moderate extra work, designed in already. |
-| **D4** | **Login methods** | Email+password · + magic link · + Google | ✅ Email+password + magic link. Google sign-in later (needs Google Cloud setup). |
-| **D5** | **Invitations** | Shareable link (WhatsApp etc.) vs. invite by email | ✅ Link only in v1 (no email-sending service needed). |
-| **D6** | **Who can edit/delete an expense** | — | ✔️ **Decided by you:** only its creator. Edits overwrite; no edit history, versions or "edited by"; deletes are permanent. |
-| **D7** | **Dashboard with several currencies** | Separate total per currency vs. only "main" currency | ✅ Separate totals, never mixed. |
-| **D8** | **Access after leaving a group** | Lose access vs. keep read-only history | ✅ Lose access (simpler, more private). |
-| **D9** | **Owner leaving** | Must transfer first vs. auto-transfer to oldest member | ✅ Must transfer first. |
-| **D10** | **Accessible orange** | Exact `#E15611` on buttons vs. one shade deeper `#C9480B` for buttons/orange text | ✅ Deeper shade for text-bearing elements (passes WCAG AA; visually near-identical). |
-| **D11** | **Charts** | Custom SVG vs. a chart library (Recharts) | ✅ Custom SVG (3 simple chart types, total design control). |
-| **D12** | **Local dev database** | Supabase CLI + Docker vs. a hosted "dev" Supabase project | ✅ Hosted dev project if you don't already use Docker — fewer moving parts for you. |
-| **D13** | **Debt simplification** | Always on vs. per-group toggle | ✅ Always on in v1 (for 2–6 people it's what everyone expects). |
-| **D16** | **Balance preview when saving/editing/deleting an expense** | Inline summary above the Save button vs. separate confirm screen | ✅ Inline summary ("After this change Mateo owes you $1,200"); the delete dialog shows the same. |
-| **D17** | **Overpaying in a settlement** | Block amounts above the outstanding debt vs. allow with a warning | ✅ Block. Partial payments are always allowed. |
-| **D17b** | **Who can record a settlement** | Either person involved · any group member | ✅ Either person involved ("I paid" or "Mark as paid"); the other sees it in Activity with "recorded by". |
-| **D18** | **What a settlement pays off** | The total debt between two people vs. a specific expense | ✅ The total debt (Splitwise model). Simple and correct with partial payments; per-expense "paid back" badges can come later. |
-| **D19** | **Mistaken settlements** | Recorder can *cancel* (stays visible, struck through) · recorder can delete outright · recorder can edit | ✅ Cancel (stays visible). Settlements are money that actually moved, so a visible record helps avoid "did you pay me?" confusion. |
-| **D20** | **Deleting an expense** | Permanent delete with confirmation · trash with Undo for a few seconds | ✅ Permanent delete with confirmation (matches "no history"). An Undo toast can be added later. |
-| **D21** | **Expenses involving a member who has left** | Locked (can't be edited/deleted) · editable anyway | ✅ Locked — otherwise an edit could silently put a debt on someone who already settled and left. |
-| **D14** | **Single payer per expense** | Single vs. multiple payers | ✅ Single in v1 (matches moodboard); schema can extend later. |
-| **D15** | **Group covers** | Curated icon+colour covers vs. photo upload | ✅ Curated covers in v1; photo uploads (Supabase Storage) in a later phase. |
+| **D1** | Interface language & number format | English UI; per-user number format, default Argentine (`$ 1.260,50`). Strings kept in one place so Spanish can be added later. | Adopted |
+| **D2** | Currencies | One currency per group, no conversion. | Adopted |
+| **D3** | Placeholder members | Yes: add "Tomi" by name; he claims that member when he joins. | Adopted |
+| **D4** | Login methods | Email + password, plus magic link. Google later. | Adopted |
+| **D5** | Invitations | Shareable link only (no invitation emails). | Adopted |
+| **D6** | Who can edit/delete an expense | Only its creator. Edits overwrite; no edit history, versions or "edited by". | **You** |
+| **D7** | Dashboard with several currencies | One total per currency, never mixed. | Adopted |
+| **D8** | Access after leaving a group | Access ends. | Adopted |
+| **D9** | Owner leaving | Ownership passes automatically to the longest-standing member (no transfer screen — simplicity pass, §2.1). | Adopted |
+| **D10** | Accessible orange | `#E15611` brand orange for accents; `#C9480B` for buttons with text and `#A63B0B` for orange text (WCAG AA). | Adopted |
+| **D11** | Charts | Small custom SVG charts. | Adopted |
+| **D12** | Development database | Hosted Supabase "dev" project (no Docker needed). | Adopted |
+| **D13** | Debt simplification | Always on. | Adopted |
+| **D14** | Payers per expense | Exactly one. | Adopted |
+| **D15** | Group covers | Curated icon + colour covers. | Adopted |
+| **D16** | Balance preview | Inline summary above Save and inside the delete dialog. | Adopted |
+| **D17** | Overpaying in a settlement | Blocked; partial payments always allowed. | Adopted |
+| **D17b** | Who records a settlement | Either person involved. | Adopted |
+| **D18** | What a settlement pays off | The total debt between two people, not a specific expense. | Adopted |
+| **D19** | Mistaken settlements | The recorder cancels it; it stays visible, struck through. | **You** |
+| **D20** | Deleting an expense | Permanent, after a confirmation. No undo in v1. | **You** |
+| **D21** | Records involving a member who has left | Locked: such expenses can't be edited/deleted and such settlements can't be cancelled. | **You** (extended to settlements for consistency, see DATA_MODEL §8) |
+
+### 2.1 Simplicity pass (keep the interface simple, no unnecessary admin)
+Removed or simplified from earlier drafts:
+
+| Was | Now |
+|---|---|
+| Group archiving | Removed. A group can be deleted by its owner once everyone is settled; otherwise it simply stays in the list. |
+| Invite links with use limits, several links, revoke list | **One invite link per group**, valid 7 days. Any member can share it. "Reset link" makes a new one (the old one stops working). |
+| Ownership transfer screen | Automatic (D9). The owner role only matters for: deleting the group, removing a member. |
+| Owner "unlink placeholder" tool | Removed. The joining person confirms "This is me" before claiming. |
+| Activity filters by type | Removed. Activity can be filtered by group only. |
+| Insights "custom period" | Removed. This month · Last 3 months · This year. |
+| Cancel reason for settlements | Removed. Cancel is one confirmation. |
+| Group settings page | Merged into a simple "Group" sheet: name, cover, members, invite link (currency shown, editable only before the first expense). |
+
+### 2.2 Verified: editing, deleting and cancelling stay consistent with balances
+Before Phase 0 a scripted simulation (to become the Phase 1 unit/property tests) applied the rules in
+DATA_MODEL §4–§5 to 3,000 random groups × 40 random actions (add / edit / delete expense, record
+full or partial settlement within the §4.5 limit, cancel settlement) — 120,000 states. In every state:
+- the group's net balances summed to exactly 0;
+- editing or deleting an expense never changed any settlement;
+- recording X moved the payer up by exactly X and the receiver down by exactly X, with no sign flip;
+- cancelling a settlement returned both people's balances by exactly its amount;
+- the simplified "who owes whom" list reproduced every member's net exactly, with at most n − 1 payments;
+- equal and percent splits always summed to the amount (equal shares within 1 cent of each other).
+All worked examples in the docs ($2,000 → $600 → $400 → 0; edit after partial settlement; $10.00 / 3;
+$10.01 at 50/50) were reproduced exactly.
 
 ### Things only you can do (needed by Phase 0–1)
-1. Create a **GitHub** repository for the code (I can prepare the offer/form for you).
+1. ~~Create a GitHub repository~~ — done: `Sofiacesari/quetro-shared-expenses-app`.
 2. Create a free **Supabase** account and two projects: `quetro-dev` and `quetro-prod` (I'll guide you click-by-click).
 3. Create a free **Vercel** account and connect it to the GitHub repo.
 4. Decide on a domain (optional; `*.vercel.app` works).
@@ -162,8 +190,8 @@ at the end of every phase.
 **Done when:** you can sign up, log in, log out; RLS tests prove isolation.
 
 ### Phase 3 — Groups & invitations
-- Groups overview, create/edit group, group settings, archive.
-- Invite links (create, copy/share via native share sheet, revoke), join screen, placeholder members & claiming.
+- Groups overview, create group, group sheet (name, cover, members, invite link), delete group when settled.
+- One invite link per group (share via the phone's share sheet, reset), join screen, placeholder members & "This is me" claiming.
 - Leave / remove member with zero-balance rule.
 
 **Done when:** you create "Couple", your boyfriend joins via link from his phone.

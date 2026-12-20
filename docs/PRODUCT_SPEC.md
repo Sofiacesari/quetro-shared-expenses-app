@@ -3,9 +3,9 @@
 > **Money moves better together.**
 > A private shared-expenses app for couples, friends and small groups.
 
-Status: **Draft v0.3 — awaiting approval** (see §9 "Open decisions")
+Status: **v1.0 — final for v1** (decision log: IMPLEMENTATION_PLAN.md §2)
 
-> **v0.3 changes:** the person who created an expense can **edit** or **delete** it. Changes simply
+> **Key decisions:** the person who created an expense can **edit** or **delete** it. Changes simply
 > overwrite the expense — there is no edit history, version history or "edited by" label. Balances
 > recalculate automatically. **Settling debts** ("Settle up" / "Mark as paid", full or partial) stays a
 > core feature, and settlements are separate records that expense edits never change.
@@ -81,21 +81,19 @@ for a known circle of people: a couple, a flat, a group of friends, a trip.
 - The creator becomes the group **owner**.
 - Members can see: all expenses (in their current state), settlements, balances and activity of the group.
 - The group's currency can be changed **only while it has no expenses or settlements**.
-- Groups can be **archived** (hidden from the main list, read-only, still viewable).
-- A group can be **deleted** only by its owner and only when all balances are zero (otherwise archive).
+- A group can be **deleted** only by its owner and only when all balances are zero. (No archiving in v1 — finished groups simply stay in the list.)
 
 ### 3.3 Membership & invitations
 - Access is **invitation-only**. There is no way to search for or discover groups or users.
 - A member invites others with a **shareable invite link** (e.g. sent by WhatsApp). The link:
   - contains a long random token,
-  - expires (default 7 days),
-  - can be revoked,
-  - optionally limited to N uses.
+  - expires after 7 days,
+  - is **one link per group**, which any member can share; "Reset link" replaces it (the old one stops working).
 - Opening the link → log in / sign up → confirm "Join *Trip to BA*?" → you're a member.
-- **Placeholder members** (recommended, decision D3): you can add "Tomi" by name before Tomi has an account, assign him expenses, and later send Tomi an invite that lets him *claim* that placeholder, inheriting its history.
+- **Placeholder members** (decision D3): you can add "Tomi" by name before Tomi has an account, assign him expenses, and later send Tomi an invite that lets him *claim* that placeholder, inheriting its history. The person joining confirms "This is me" before claiming.
 - A member can **leave** a group only when their net balance is zero.
-- The owner can **remove** a member only when that member's balance is zero. Removed/left members stay visible in history ("Lucia (left)").
-- Roles: `owner` and `member`. Every member can add expenses and record settlements. **Only the person who created an expense can edit or delete it** — not other members, not the group owner (decision D6). Only the person who recorded a settlement can cancel it. Only the owner can rename/delete/archive the group, change currency, remove members.
+- The owner can **remove** a member only when that member's balance is zero. If the owner leaves, ownership passes automatically to the longest-standing member (D9). Removed/left members stay visible in history ("Lucia (left)").
+- Roles: `owner` and `member`. Every member can add expenses and record settlements. **Only the person who created an expense can edit or delete it** — not other members, not the group owner (decision D6). Only the person who recorded a settlement can cancel it. Any member can rename the group, change its cover and share the invite link. The owner role exists only to delete the group and remove members — there are no other admin tools.
 
 ### 3.4 Expenses
 Fields:
@@ -134,7 +132,7 @@ Fields:
 - Settling a debt never changes or hides an expense (§3.8).
 
 ### 3.5 Split methods
-1. **Equal** — amount divided equally among the selected participants. Rounding leftovers (e.g. $10.00 / 3) are assigned deterministically (see DATA_MODEL §6).
+1. **Equal** — amount divided equally among the selected participants. Rounding leftovers (e.g. $10.00 / 3) are assigned deterministically (see DATA_MODEL §5).
 2. **Custom amounts** — each participant gets an exact amount. The form shows "$X left to assign" live and blocks saving until the amounts add up exactly to the total.
 3. **Percentages** — each participant gets a percentage (up to 2 decimals). Must add up to exactly 100%. Amounts are computed exactly with no lost cents.
 
@@ -194,7 +192,7 @@ expenses stay exactly as they were.
 - Either side can record it: the person who paid ("I paid Sofi") or the person who received ("Mark as paid"). The other person sees it in the activity feed with who recorded it.
 - **Partial settlements** are normal: the outstanding amount just goes down. Any number of partial payments is allowed.
 - Settlements are **separate records**: they never point to, change or get changed by an expense. Editing or deleting an expense leaves every settlement exactly as recorded.
-- Settlements **cannot be edited**. A settlement recorded by mistake can be **cancelled** by the person who recorded it (decision D19); it stays in history struck through and the debt goes back up.
+- Settlements **cannot be edited**. A settlement recorded by mistake can be **cancelled** by the person who recorded it (decision D19); it stays in history struck through and the debt goes back up. A settlement involving someone who has left the group can't be cancelled (D21).
 - Settlements are never shown as spending (they're excluded from Insights).
 - No real money moves. The app only records that it happened.
 
@@ -214,7 +212,7 @@ Priority order (top to bottom):
 5. **Add expense** primary floating button (always reachable).
 
 ### 3.10 Statistics ("Insights")
-- Period selector: this month / last 3 months / this year / custom.
+- Period selector: this month / last 3 months / this year.
 - **By category**: breakdown of *your share* of spending (donut or horizontal bars).
 - **By group**: your share per group.
 - **By month**: bar chart of your share per month (last 6–12 months).
@@ -228,7 +226,7 @@ Priority order (top to bottom):
 - Each item: actor, action, object, amount, time ("Sofi added *Groceries* · $2,000 · 2h ago", "Mateo paid Sofi $600 · recorded by Sofi").
 - Expenses and settlements look clearly different (settlements use a "↔" repayment icon and green/neutral styling) so the history reads as: *spent → paid back*.
 - Cancelled settlements stay in place, struck through, with "Cancelled by … on …".
-- Filter by group and by type (expenses / settlements / members).
+- Filter by group.
 
 ---
 
@@ -257,8 +255,8 @@ Bottom tab bar with 4 tabs, matching the moodboard:
 | 2 | Home dashboard | `/` | Tab | §3.9 |
 | 3 | Add / edit expense | `/expenses/new?group=…`, `/expenses/[id]/edit` | FAB, group screen, expense details (creator only) | Big amount input, description, paid by, participants (avatars with check), split type segmented control, live per-person preview, category chips, balance-effect summary, save. Edit mode pre-fills everything and adds "Delete expense" at the bottom. |
 | 4 | Expense details | `/expenses/[id]` | Any expense row | Amount, payer, date, category, each participant's share, your impact, current outstanding debt between you and the payer (with Settle button), "Added by Sofi". **Edit** and **Delete** buttons only for the creator. |
-| 5 | Groups overview | `/groups` | Tab | Group cards (cover, name, member count, your balance in the group), create group (+). Archived section collapsed. |
-| 5b | Create / edit group | `/groups/new`, `/groups/[id]/settings` | Groups (+), group menu | Name, type, currency, cover, members, invite link. |
+| 5 | Groups overview | `/groups` | Tab | Group cards (cover, name, member count, your balance in the group), create group (+). |
+| 5b | Create group / Group sheet | `/groups/new`, sheet on group details | Groups (+), group header | Name, type, currency (locked after first expense), cover, members, invite link (share · reset). Owner also sees "Remove member" and "Delete group". |
 | 6 | Group details | `/groups/[id]` | Groups | Header, group balance card (you owe / you're owed in this group), member balances preview, recent expenses, add expense. |
 | 7 | Balances & debts | `/groups/[id]/balances` | Group details "Balances" | Every member's net balance + outstanding debts ("Lucia owes Sofi $400") with Mark as paid / Settle up buttons, + settlement history for the group. |
 | 8 | Settle up / Mark as paid | `/groups/[id]/settle?from=…&to=…` (sheet) | Home outstanding debts, balances, expense details | "Mateo → Sofi", outstanding amount shown, amount (pre-filled with full debt, editable for partial), quick chips (Full · Half), date, note, live "remaining after this: $400", confirm. |
@@ -317,8 +315,10 @@ Technical handling of each is in DATA_MODEL.md §8.
 | Settlement larger than the outstanding debt | Blocked: "Mateo only owes you $400". |
 | Two people record the same repayment | Second one is blocked if it exceeds the remaining debt; otherwise the feed shows both with who recorded them, and either recorder can cancel theirs. |
 | Settlement recorded by mistake | Recorder cancels it; debt goes back up; history keeps it struck through. |
-| Invite link shared publicly | Expiry, revocation, use limits; owner can remove unknown members. |
-| Placeholder claimed by wrong person | Owner can unlink; joining user must confirm "This is me". |
+| Cancelling a settlement with someone who has left | Not possible (it would reopen a debt for someone no longer in the group). |
+| Owner leaves | Ownership passes to the longest-standing member automatically. |
+| Invite link shared publicly | 7-day expiry; "Reset link"; owner can remove unknown members. |
+| Placeholder claimed by wrong person | Joining user must confirm "This is me" first; if it still happens, they leave and rejoin (rare in a private group). |
 | User deletes account | Becomes "Former member"; balances unaffected. |
 | Groups in different currencies | Dashboard shows one total per currency, never adds them together. |
 | Decimal separator ambiguity ("1.260") | Input follows the user's chosen number format; preview shows the parsed value before saving. |
@@ -336,5 +336,5 @@ Technical handling of each is in DATA_MODEL.md §8.
 ## 8. Future ideas (post-v1)
 Optional edit history / trash with undo · editing settlements · letting group owners edit others' expenses · multiple payers per expense · per-expense "paid back" status · shares split ("2 : 1") · recurring expenses · receipt photos · multi-currency with exchange rates · push notifications & reminders · CSV export · realtime live updates · comments on expenses · offline expense creation · dark mode.
 
-## 9. Open decisions
-See the consolidated list in **IMPLEMENTATION_PLAN.md §2**.
+## 9. Decisions
+All v1 decisions are recorded in **IMPLEMENTATION_PLAN.md §2** (decision log + simplicity pass).

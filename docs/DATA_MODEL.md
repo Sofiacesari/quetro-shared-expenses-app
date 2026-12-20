@@ -83,7 +83,6 @@ One row per user, created automatically by a trigger when someone signs up.
 | `currency` | `char(3)` FK → currencies | Locked once the group has any expense/settlement |
 | `cover` | `text` null | Key of a curated cover (icon + colour); photo URL later |
 | `created_by` | `uuid` FK → profiles | |
-| `archived_at` | `timestamptz` null | |
 | `created_at`, `updated_at` | `timestamptz` | |
 
 ### 3.4 `group_members`
@@ -107,12 +106,12 @@ A member is **active** when `left_at is null`.
 | `id` | `uuid` PK | |
 | `group_id` | `uuid` FK → groups | |
 | `token_hash` | `bytea` unique | SHA-256 of the random token. The raw token only exists in the link. |
-| `claim_member_id` | `uuid` null FK → group_members | If set, accepting claims this placeholder |
 | `created_by` | `uuid` FK → profiles | |
 | `expires_at` | `timestamptz` not null | default now() + 7 days |
-| `max_uses` | `int` null | null = unlimited until expiry |
-| `use_count` | `int` not null default 0 | |
-| `revoked_at` | `timestamptz` null | |
+| `revoked_at` | `timestamptz` null | Set when the link is reset |
+
+One active invite per group (partial unique index on `group_id where revoked_at is null`). A placeholder
+claim is offered on the join screen rather than baked into the link, so the same link works for everyone.
 
 ### 3.6 `expenses`
 | Column | Type | Notes |
@@ -360,16 +359,22 @@ Postgres function** called via `supabase.rpc(...)`, which runs in a single trans
 |---|---|
 | `create_group(name, type, currency, cover)` | Insert group + owner membership + activity. Returns group. |
 | `update_group(id, …)` | Owner only; currency change only if no expenses/settlements. |
-| `create_invite(group_id, claim_member_id?, max_uses?)` | Generates token, stores hash, returns raw token once. |
-| `preview_invite(token)` | Returns group name, inviter, member names (only if token valid) — for the join screen. |
-| `accept_invite(token, claim_member_id?)` | Validates token (not expired/revoked/exhausted), adds or claims membership, increments use count, logs activity. |
+| `get_or_reset_invite(group_id, reset boolean)` | Any active member. Returns the group's link token (a new one if `reset` or expired; the old row gets `revoked_at`). Only the hash is stored, so a token is returned only when generated — the UI keeps it in the share sheet. |
+| `preview_invite(token)` | Returns group name, member names and unclaimed placeholders (only if token valid) — for the join screen. |
+| `accept_invite(token, claim_member_id?)` | Validates token (not expired/revoked), adds or claims membership (placeholder must be unclaimed; caller not already a member), logs activity. |
 | `add_placeholder_member(group_id, name)` | Active member only. |
-| `leave_group(group_id)` / `remove_member(member_id)` | Only if net balance = 0; sets `left_at`; ownership transfer if owner leaves. |
+| `leave_group(group_id)` / `remove_member(member_id)` | Only if net balance = 0; sets `left_at`; if the owner leaves, ownership passes to the longest-standing active member (D9). |
 | `create_expense(id, group_id, description, amount_minor, date, category, paid_by, method, splits jsonb, notes)` | Validates membership + all invariants, inserts expense + splits + activity. If `id` already exists with the same payload → returns it (idempotent). |
 | `update_expense(id, expected_updated_at, description, amount_minor, date, category, paid_by, method, splits jsonb, notes)` | **Creator only** (`created_by_member_id` = caller's member row). Refuses if any old *or* new participant/payer has left the group. Refuses with `stale` if `updated_at ≠ expected_updated_at` (same expense saved from another device meanwhile). Overwrites the row, replaces splits, re-verifies invariants. No history written. |
 | `delete_expense(id)` | **Creator only**; same left-member rule. Deletes the expense; splits cascade. No history written. |
 | `record_settlement(id, group_id, from_member, to_member, amount_minor, settled_on, note)` | Caller must be an active member. **Locks the group row** (`select … for update`) so two simultaneous settlements can't both pass the limit, computes current nets, enforces §4.5, inserts the settlement. Idempotent on `id`. |
-| `cancel_settlement(id)` | Recorder only. Sets `cancelled_*`. |
+| `cancel_settlement(id)` | Recorder only; refused if either person has left the group (D21). Sets `cancelled_*`. |
+
+**One lock for everything that moves balances.** `create_expense`, `update_expense`, `delete_expense`,
+`record_settlement`, `cancel_settlement`, `leave_group` and `remove_member` all begin with
+`select … from groups where id = $1 for update`. So in one group these run one at a time: a member can't
+leave at the same instant an expense involving them is edited, and two settlements can't both slip under
+the §4.5 limit.
 | `spending_stats(from, to, group_id?)` | Read-only. Returns my share by category, group, month, currency. |
 
 All are `security definer` with `set search_path = ''` (prevents search-path hijacking), first check
@@ -394,7 +399,7 @@ an active `group_members` row in that group. (`is_group_owner` similarly.)
 | `profiles` | own row, or users who share at least one group with me (only `id`, `display_name`, `avatar_url` exposed via view `public_profiles`) | UPDATE own row only |
 | `groups` | `is_group_member(id)` | via RPC only |
 | `group_members` | `is_group_member(group_id)` | via RPC only |
-| `group_invites` | `is_group_owner(group_id)` (to list/revoke) — never readable by token holders directly | via RPC only |
+| `group_invites` | none (tokens are never readable; members use `get_or_reset_invite`) | via RPC only |
 | `expenses`, `expense_splits`, `settlements` | `is_group_member(group_id)` (splits via their expense) | via RPC only (no write policies; `revoke insert, update, delete … from authenticated`). Creator-only edit/delete is checked inside `update_expense` / `delete_expense`, and covered by tests. |
 | `activity_events` | `is_group_member(group_id)` | none (written by RPCs) |
 
@@ -428,20 +433,22 @@ Notes:
 | Edit removes a participant | Their split row is gone; their balance recalculates. |
 | Delete | Row and splits removed; feed, balances, stats update; no undo. |
 | Attempt to modify a settlement | Immutability trigger rejects anything but cancelling. |
+| Cancel a settlement involving a member who has left | Rejected (D21) — it would reopen a debt for someone no longer in the group. |
+| Leave/edit/settle at the same moment | Serialised by the group lock (§6). |
 | Partial settlement | Ordinary settlement with a smaller amount. |
 | Overpayment | Rejected by `record_settlement` (§4.5); the error includes the maximum allowed. |
 | Two people record the same repayment at once | Group lock serialises them; the second is checked against the already-reduced debt. |
 | In a 3+ group, paying someone other than the suggested person | Allowed within §4.5 limits; debts re-simplify afterwards. |
 | Currency change with history | Blocked in `update_group`. |
 | Leave/remove with non-zero balance | Blocked in RPC (computes net first). |
-| Owner leaves | Must transfer ownership first (or auto-transfer to oldest member — D9). |
+| Owner leaves | Ownership auto-passes to the longest-standing active member (D9). If nobody is left, the group is deleted. |
 | Account deletion | `group_members.user_id` set null, `display_name` → "Former member"; profile deleted; balances intact. |
 | Placeholder claim | `accept_invite` with `claim_member_id`: only if placeholder has `user_id is null` and the user isn't already a member. |
 | Invite expired / revoked / used up | `accept_invite` returns a typed error → friendly screen. |
 | Amount overflow / huge typo | Check constraint max; UI confirm above a threshold. |
 | Locale decimal ambiguity | Parser uses the user's locale only; preview of parsed value in the info box. |
 | Dates & time zones | `expense_date` is a `date` chosen on the device; timestamps are `timestamptz` (UTC) displayed in local time. |
-| Group deleted | Only owner, only when all nets are 0; cascades. Otherwise archive. |
+| Group deleted | Only owner, only when all nets are 0; cascades. |
 | Very old/large groups | Lists paginated (cursor on `expense_date, id`); balances view is aggregate-only. |
 
 ---
