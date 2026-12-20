@@ -237,6 +237,20 @@ confirmation back on, and apply the branded templates in `supabase/email-templat
 
 **Done when:** you create "Couple", your boyfriend joins via link from his phone.
 
+**Status: built.**
+| What | Where |
+|---|---|
+| Groups overview (my balance per group, empty state) | `app/groups/page.tsx` |
+| Create group: name, type, curated cover, currency | `app/groups/new/`, `components/groups/GroupForm.tsx` |
+| Group page: balance, members, invite card while you're alone | `app/groups/[id]/page.tsx` |
+| Group settings: invite link (share · copy · reset), members, add someone by name, rename / cover / currency (locked after history), leave, delete (owner), remove member (owner) | `app/groups/[id]/settings/` |
+| Join screen with "Are you Tomi?" claiming | `app/invite/[token]/`, `components/groups/JoinForm.tsx` |
+| Server actions + friendly messages for every database refusal | `lib/groups/actions.ts`, `lib/supabase/errors.ts` |
+
+Tested in two phone browsers against `quetro-dev`: sign up → create group → add "Tomi" by name → a signed-out
+friend opens the link → signs up → joins as Tomi → rename by a non-owner → leave → owner deletes → old link
+shows "doesn't work". `/` now opens Groups; the design preview of Home moved to `/preview/home`.
+
 ### Phase 4 — Expenses (add, edit, delete)
 - Add expense sheet (amount input, payer, participants, three split methods with live validation, category chips, date, notes, balance-effect summary).
 - Expense details; **edit** (same sheet, pre-filled) and **delete** with confirmation — creator only; idempotent create; stale-save protection.

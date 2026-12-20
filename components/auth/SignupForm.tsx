@@ -15,6 +15,11 @@ export function SignupForm() {
   return (
     <form action={action} className="flex flex-col gap-5">
       <h1 className="text-title-lg font-semibold">Create your account</h1>
+      {next.startsWith("/invite/") && (
+        <p className="text-body text-ink-2 -mt-3">
+          You&apos;ve been invited to a group. {"Create your account to join it."}
+        </p>
+      )}
       <input type="hidden" name="next" value={next} />
       <LabeledField
         label="Your name"

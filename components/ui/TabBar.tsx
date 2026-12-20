@@ -5,15 +5,15 @@ import { cn } from "@/lib/cn";
 type Tab = { key: string; label: string; icon: LucideIcon; href?: string };
 
 const TABS: Tab[] = [
-  { key: "home", label: "Home", icon: House, href: "/" },
-  { key: "groups", label: "Groups", icon: Users },
+  { key: "home", label: "Home", icon: House },
+  { key: "groups", label: "Groups", icon: Users, href: "/groups" },
   { key: "activity", label: "Activity", icon: ChartColumn },
-  { key: "profile", label: "Profile", icon: User },
+  { key: "profile", label: "Profile", icon: User, href: "/account" },
 ];
 
 /**
  * Bottom navigation (4 tabs, moodboard). Tabs without an `href` aren't built yet
- * (Phase 0 preview) and render as inert items.
+ * yet and render as inert items.
  */
 export function TabBar({ active }: { active: string }) {
   return (

@@ -19,6 +19,11 @@ export function LoginForm() {
   return (
     <form action={login} className="flex flex-col gap-5">
       <h1 className="text-title-lg font-semibold">Log in</h1>
+      {next.startsWith("/invite/") && (
+        <p className="text-body text-ink-2 -mt-3">
+          You&apos;ve been invited to a group. {"Log in to join it."}
+        </p>
+      )}
       <input type="hidden" name="next" value={next} />
       <LabeledField
         label="Email"
