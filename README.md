@@ -18,7 +18,7 @@ cross-check) and accounts. You can open:
 | `/`                    | Home dashboard preview (demo data)                                                                          |
 | `/preview/add-expense` | Interactive Add expense preview: equal / custom / percent splits, validation, "After this…" balance preview |
 | `/design`              | The design system: colours, type, components                                                                |
-| `/signup`, `/login`    | Create an account, log in (password or emailed link), reset your password                                   |
+| `/signup`, `/login`    | Create an account (no email confirmation) and log in                                                        |
 | `/account`             | Your account: name, password, log out (signed-in only)                                                      |
 
 ## Documentation
@@ -46,6 +46,8 @@ NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_…
 
 Other commands: `npm test` (money logic tests), `npm run lint`, `npm run typecheck`, `npm run build`,
 `npm run db:test` (database tests on `quetro-dev`, needs `SUPABASE_ACCESS_TOKEN`), `npm run db:types`.
+
+A friend forgot their password? See `supabase/admin/reset-password.sql`.
 
 ## Project layout
 

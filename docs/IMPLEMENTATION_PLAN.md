@@ -107,7 +107,7 @@ v1 default when you asked to proceed (any of these can still be changed — just
 | **D1** | Interface language & number format | English UI; per-user number format, default Argentine (`$1.260,50`). Strings kept in one place so Spanish can be added later. | Adopted |
 | **D2** | Currencies | One currency per group, no conversion. | Adopted |
 | **D3** | Placeholder members | Yes: add "Tomi" by name; he claims that member when he joins. | Adopted |
-| **D4** | Login methods | Email + password, plus magic link. Google later. | Adopted |
+| **D4** | Login methods | Email + password. (Magic link dropped with D22.) Google later. | Adopted |
 | **D5** | Invitations | Shareable link only (no invitation emails). | Adopted |
 | **D6** | Who can edit/delete an expense | Only its creator. Edits overwrite; no edit history, versions or "edited by". | **You** |
 | **D7** | Dashboard with several currencies | One total per currency, never mixed. | Adopted |
@@ -126,6 +126,7 @@ v1 default when you asked to proceed (any of these can still be changed — just
 | **D19** | Mistaken settlements | The recorder cancels it; it stays visible, struck through. | **You** |
 | **D20** | Deleting an expense | Permanent, after a confirmation. No undo in v1. | **You** |
 | **D21** | Records involving a member who has left | Locked: such expenses can't be edited/deleted and such settlements can't be cancelled. | **You** (extended to settlements for consistency, see DATA_MODEL §8) |
+| **D22** | Emails | None: no confirmation, no magic link, no email reset. It's for friends; an email sender needs a domain. Owner resets forgotten passwords with SQL. Can be added later. | **You** |
 
 ### 2.1 Simplicity pass (keep the interface simple, no unnecessary admin)
 Removed or simplified from earlier drafts:
@@ -222,14 +223,12 @@ Phase 2's database tests will replay the same scenarios against Postgres and com
 | Database tests: 108 rule checks + randomized cross-check vs `ledger.ts` | `supabase/tests/`, `npm run db:test` |
 | Generated database types | `lib/supabase/database.types.ts`, `npm run db:types` |
 | Session refresh & protected pages | `proxy.ts`, `lib/supabase/session.ts` |
-| Log in (password or emailed link), sign up, forgot/new password, account page, log out | `app/(auth)/`, `app/account/`, `lib/auth-actions.ts` |
-| Email links (confirm, login, reset) | `app/auth/confirm/route.ts` |
+| Log in, sign up (no email confirmation, D22), change password, account page, log out | `app/(auth)/`, `app/account/`, `lib/auth-actions.ts` |
+| Email links (unused while D22 holds; kept for later) | `app/auth/confirm/route.ts` |
 
-The same migrations are applied to `quetro-prod` (identical tables, rules and functions).
-Still to do outside the code: set up a custom email sender (SMTP)
-— Supabase's built-in sender only emails your own team's addresses, about 2 emails an hour, so friends couldn't
-confirm their accounts. Branded email templates (stored in `supabase/email-templates.json`) can be applied once
-SMTP is set up.
+The same migrations are applied to `quetro-prod` (identical tables, rules and functions). Email confirmation is
+turned off in both projects (D22). If emails are wanted later: add an email sender (SMTP, needs a domain), turn
+confirmation back on, and apply the branded templates in `supabase/email-templates.json`.
 
 ### Phase 3 — Groups & invitations
 - Groups overview, create group, group sheet (name, cover, members, invite link), delete group when settled.

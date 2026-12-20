@@ -29,6 +29,8 @@ const text = (form: FormData, name: string) => String(form.get(name) ?? "").trim
 /** Supabase's messages, in Quetro's voice. */
 function friendly(message: string): string {
   const m = message.toLowerCase();
+  if (m.includes("already registered") || m.includes("already exists"))
+    return "There's already an account with this email. Try logging in.";
   if (m.includes("invalid login credentials")) return "That email and password don't match.";
   if (m.includes("email not confirmed"))
     return "Please confirm your email first. Check your inbox for the link.";
@@ -55,26 +57,6 @@ export async function signIn(_: FormState, form: FormData): Promise<FormState> {
   redirect(safeNext(form.get("next")));
 }
 
-/** Passwordless: emails a one-time login link (existing accounts only). */
-export async function sendLoginLink(_: FormState, form: FormData): Promise<FormState> {
-  const email = text(form, "email");
-  if (!email) return { error: "Enter your email and we'll send you a link.", values: { email } };
-  const supabase = await createClient();
-  const next = safeNext(form.get("next"));
-  const { error } = await supabase.auth.signInWithOtp({
-    email,
-    options: {
-      shouldCreateUser: false,
-      emailRedirectTo: `${await origin()}/auth/confirm?next=${encodeURIComponent(next)}`,
-    },
-  });
-  // Don't reveal whether an account exists: "no account" looks the same as success.
-  if (error && !error.message.toLowerCase().includes("signups not allowed")) {
-    return { error: friendly(error.message), values: { email } };
-  }
-  redirect(`/check-email?for=login&email=${encodeURIComponent(email)}`);
-}
-
 export async function signUp(_: FormState, form: FormData): Promise<FormState> {
   const name = text(form, "name");
   const email = text(form, "email");
@@ -87,7 +69,7 @@ export async function signUp(_: FormState, form: FormData): Promise<FormState> {
     return { error: `Use at least ${MIN_PASSWORD} characters for your password.`, values };
   const supabase = await createClient();
   const next = safeNext(form.get("next"));
-  const { error } = await supabase.auth.signUp({
+  const { data, error } = await supabase.auth.signUp({
     email,
     password,
     options: {
@@ -96,18 +78,13 @@ export async function signUp(_: FormState, form: FormData): Promise<FormState> {
     },
   });
   if (error) return { error: friendly(error.message), values };
+  // Email confirmation is off (D22): the new account is signed in straight away.
+  if (data.session) redirect(next);
+  // Supabase hides whether an address is taken: no session means it already has an account.
+  if (data.user && data.user.identities?.length === 0) {
+    return { error: "There's already an account with this email. Try logging in.", values };
+  }
   redirect(`/check-email?for=signup&email=${encodeURIComponent(email)}`);
-}
-
-export async function requestPasswordReset(_: FormState, form: FormData): Promise<FormState> {
-  const email = text(form, "email");
-  if (!email) return { error: "Enter the email you signed up with.", values: { email } };
-  const supabase = await createClient();
-  const { error } = await supabase.auth.resetPasswordForEmail(email, {
-    redirectTo: `${await origin()}/auth/confirm?next=/account/password`,
-  });
-  if (error) return { error: friendly(error.message), values: { email } };
-  redirect(`/check-email?for=reset&email=${encodeURIComponent(email)}`);
 }
 
 export async function updatePassword(_: FormState, form: FormData): Promise<FormState> {

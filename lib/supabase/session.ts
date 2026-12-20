@@ -4,18 +4,9 @@ import type { Database } from "./database.types";
 import { supabaseEnv } from "./env";
 
 /** Pages anyone can open. Everything else needs an account. */
-const PUBLIC_PATHS = [
-  "/",
-  "/design",
-  "/preview",
-  "/login",
-  "/signup",
-  "/forgot-password",
-  "/check-email",
-  "/auth",
-];
+const PUBLIC_PATHS = ["/", "/design", "/preview", "/login", "/signup", "/check-email", "/auth"];
 /** Pages that make no sense once you're signed in. */
-const SIGNED_OUT_ONLY = ["/login", "/signup", "/forgot-password", "/check-email"];
+const SIGNED_OUT_ONLY = ["/login", "/signup", "/check-email"];
 
 const matches = (path: string, list: string[]) =>
   list.some((p) => (p === "/" ? path === "/" : path === p || path.startsWith(`${p}/`)));

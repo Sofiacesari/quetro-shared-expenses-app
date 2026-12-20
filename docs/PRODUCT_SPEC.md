@@ -69,9 +69,10 @@ for a known circle of people: a couple, a flat, a group of friends, a trip.
 ## 3. Functional requirements
 
 ### 3.1 Authentication & accounts
-- Sign up and log in with **email + password**. Optional **magic link** (passwordless email) — see decision D4.
-- Email verification required before joining groups.
-- Password reset by email.
+- Sign up and log in with **email + password**. Quetro sends **no emails** (decision D22): signing up logs
+  you in straight away, with no confirmation step. Groups stay private because joining needs an invite link.
+- Forgot password: the app owner resets it (`supabase/admin/reset-password.sql`); you can change your own
+  password in Account. Magic links and email resets can come back later by adding an email sender.
 - Sessions persist on the device (stay logged in), with log-out available in Profile.
 - Profile: display name, avatar (initials by default; photo upload optional later), preferred locale/number format, default currency for new groups.
 - Account deletion: the user's personal data is removed; their past expenses remain in groups under "Former member" so other people's balances stay correct.

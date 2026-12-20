@@ -4,20 +4,17 @@ import Link from "next/link";
 import { useActionState } from "react";
 import { useSearchParams } from "next/navigation";
 import { Lock, Mail } from "lucide-react";
-import { sendLoginLink, signIn } from "@/lib/auth-actions";
-import { Button } from "@/components/ui/Button";
+import { signIn } from "@/lib/auth-actions";
 import { FormError, LabeledField, SubmitButton } from "./FormBits";
 
 export function LoginForm() {
   const params = useSearchParams();
   const next = params.get("next") ?? "/account";
   const [state, login] = useActionState(signIn, undefined);
-  const [linkState, sendLink, linkPending] = useActionState(sendLoginLink, undefined);
   const error =
     state?.error ??
-    linkState?.error ??
     (params.get("error") === "link" ? "That link has expired or was already used. Try again." : undefined);
-  const email = state?.values?.email ?? linkState?.values?.email;
+  const email = state?.values?.email;
 
   return (
     <form action={login} className="flex flex-col gap-5">
@@ -40,24 +37,11 @@ export function LoginForm() {
         autoComplete="current-password"
         icon={<Lock size={18} />}
       />
-      <div className="-mt-2 text-right">
-        <Link href="/forgot-password" className="text-body text-owe font-semibold">
-          Forgot password?
-        </Link>
-      </div>
       <FormError message={error} />
       <SubmitButton pendingLabel="Logging in…">Log in</SubmitButton>
-      <Button
-        type="submit"
-        variant="secondary"
-        size="lg"
-        full
-        formAction={sendLink}
-        formNoValidate
-        disabled={linkPending}
-      >
-        {linkPending ? "Sending…" : "Email me a login link"}
-      </Button>
+      <p className="text-caption text-ink-3 -mt-2 text-center">
+        Forgot your password? Ask Sofi to reset it for you.
+      </p>
       <p className="text-body text-ink-2 text-center">
         New here?{" "}
         <Link
