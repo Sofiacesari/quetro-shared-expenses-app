@@ -259,6 +259,23 @@ shows "doesn't work". `/` now opens Groups; the design preview of Home moved to 
 
 **Done when:** real expenses with all three split types can be added, edited and deleted by their creator, balances update everywhere, and invariants hold.
 
+**Status: built.**
+| What | Where |
+|---|---|
+| Add / edit expense form: amount, description, payer, participants, equal / custom / percent, category, date, notes, live shares, "After this…" preview, warning when a balance would flip | `components/expenses/ExpenseForm.tsx`, `app/groups/[id]/expenses/new/`, `app/expenses/[id]/edit/` |
+| Expense details: who paid, each share (and %), your impact, current debt with the payer, "Added by"; Edit / Delete for the creator only, blocked if someone involved left | `app/expenses/[id]/page.tsx` |
+| Delete with a confirmation showing the effect | `components/expenses/DeleteExpenseButton.tsx` |
+| Group expense list (newest first, 30 at a time) + Add expense button | `app/groups/[id]/page.tsx` |
+| Loading a group into the money core's Ledger, so previews use the same rules as the database | `lib/expenses/queries.ts` |
+| Save / delete actions with friendly errors (incl. "saved on another device meanwhile") | `lib/expenses/actions.ts` |
+
+Tested in two phone browsers against `quetro-dev`: $2.000 equal split → Mateo owes $1.000; Mateo sees no Edit button
+and `/edit` sends him back; Sofi edits to $1.000 while a second tab still has the old version → the second save is
+refused; 70/30 percent split of $1.001 → $700,70 / $300,30; custom split blocks saving until it adds up; deleting
+shows its effect first. Final balances in the database matched the hand calculation (−$700,30 / +$700,30).
+The money tests for these rules (creator-only, atomic split replacement, settlements untouched by edits) are the
+Phase 2 database tests and cross-check.
+
 ### Phase 5 — Balances & settling up (core feature)
 - Group balance card; Balances & debts screen with outstanding debts ("Mateo owes Sofi $400").
 - **Settle up / Mark as paid** sheet: pre-filled full amount, Full/Half chips, editable for partial, live "remaining after this", date, note.

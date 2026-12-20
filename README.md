@@ -9,13 +9,13 @@ Tailwind CSS and Supabase.
 
 **Live preview: https://quetro-one.vercel.app**
 
-**Phases 0–3 done:** design system, the money core (exact splitting, balances, settle-up rules,
+**Phases 0–4 done:** design system, the money core (exact splitting, balances, settle-up rules,
 91 tests), and the Supabase database with its security rules (108 rule checks plus a randomized
-cross-check), accounts, and groups with invite links. You can open:
+cross-check), accounts, groups with invite links, and expenses (add, edit, delete). You can open:
 
 | Page                   | What it shows                                                                                               |
 | ---------------------- | ----------------------------------------------------------------------------------------------------------- |
-| `/groups`              | Your groups: create one, invite people with a link, manage members                                          |
+| `/groups`              | Your groups: create one, invite people, add / edit / delete expenses                                        |
 | `/preview/home`        | Home dashboard preview (demo data)                                                                          |
 | `/preview/add-expense` | Interactive Add expense preview: equal / custom / percent splits, validation, "After this…" balance preview |
 | `/design`              | The design system: colours, type, components                                                                |

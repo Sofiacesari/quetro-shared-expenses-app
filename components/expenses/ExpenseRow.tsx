@@ -13,6 +13,7 @@ export function ExpenseRow({
   description,
   categoryKey,
   group,
+  subtitle,
   minor,
   currency,
   date,
@@ -20,7 +21,9 @@ export function ExpenseRow({
 }: {
   description: string;
   categoryKey: CategoryKey;
-  group: string;
+  group?: string;
+  /** Replaces "group · date", e.g. "Sofi paid · 20 Dec" inside a group. */
+  subtitle?: string;
   minor: number;
   currency: CurrencyCode;
   date: string;
@@ -36,7 +39,7 @@ export function ExpenseRow({
         </IconWell>
       }
       title={description}
-      subtitle={`${group} · ${date}`}
+      subtitle={subtitle ?? `${group} · ${date}`}
       trailing={<Amount minor={minor} currency={currency} />}
       trailingCaption={
         impactMinor === 0 ? (
