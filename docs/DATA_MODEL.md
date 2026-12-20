@@ -91,6 +91,7 @@ One row per user, created automatically by a trigger when someone signs up.
 | `id` | `uuid` PK | Referenced by expenses/splits/settlements |
 | `group_id` | `uuid` FK → groups on delete cascade | |
 | `user_id` | `uuid` FK → profiles, **null** for placeholders / deleted accounts | |
+| `placeholder` | `boolean` default false | True for "Tomi" added by name before he has an account. Only placeholders can be claimed (a deleted account also has `user_id` null, but isn't claimable). |
 | `display_name` | `text` not null | Copied from profile at join (kept for placeholders & "Former member") |
 | `role` | `text` check in (`owner`,`member`) | |
 | `joined_at` | `timestamptz` | |
@@ -105,8 +106,8 @@ A member is **active** when `left_at is null`.
 |---|---|---|
 | `id` | `uuid` PK | |
 | `group_id` | `uuid` FK → groups | |
-| `token_hash` | `bytea` unique | SHA-256 of the random token. The raw token only exists in the link. |
-| `created_by` | `uuid` FK → profiles | |
+| `token` | `text` unique | 32 random bytes, base64url. The table has **no access policy**, so tokens are only reachable through the invite functions. (Stored as-is, not hashed, so any member can re-open the share sheet and get the same link; anyone able to read the raw table could already read every group.) |
+| `created_by_member_id` | `uuid` FK → group_members | |
 | `expires_at` | `timestamptz` not null | default now() + 7 days |
 | `revoked_at` | `timestamptz` null | Set when the link is reset |
 
@@ -138,8 +139,9 @@ A `before update` trigger refuses changes to `id`, `group_id`, `created_by_membe
 | Column | Type | Notes |
 |---|---|---|
 | `expense_id` | `uuid` FK → expenses on delete cascade | |
+| `group_id` | `uuid` | Copy of the expense's group, so foreign keys can prove the member is in the same group and RLS can filter directly |
 | `member_id` | `uuid` FK → group_members | Must belong to the expense's group |
-| `share_minor` | `bigint` not null, check `>= 0` | **The exact amount this person consumed** |
+| `share_minor` | `bigint` not null, check `>= 0` | **The exact amount this person consumed**. 0 only in percent splits, when rounding a tiny amount leaves someone at 0 (their % is kept) |
 | `percent_bp` | `int` null, check `0..10000` | Basis points (1% = 100) — only for `percent` method, kept so the details screen can show "30%" as entered |
 | PK | `(expense_id, member_id)` | A person appears at most once |
 
@@ -191,6 +193,9 @@ Written inside the same transaction as the change it describes. No one can updat
 **directly from their own tables** (a `group_feed` view that unions them with these events, ordered by date).
 So an edited expense automatically shows its new values, a deleted one simply disappears, and no stale
 copy of old values is kept anywhere — matching the "no edit history" requirement.
+
+Foreign keys to `group_members` are `deferrable initially deferred` (checked at commit), so deleting a
+whole group removes members, expenses and settlements in one go. Members are never deleted on their own.
 
 ### 3.10 Indexes
 - `group_members (user_id) where left_at is null` — "my groups".
@@ -358,8 +363,9 @@ Postgres function** called via `supabase.rpc(...)`, which runs in a single trans
 | Function | Does |
 |---|---|
 | `create_group(name, type, currency, cover)` | Insert group + owner membership + activity. Returns group. |
-| `update_group(id, …)` | Owner only; currency change only if no expenses/settlements. |
-| `get_or_reset_invite(group_id, reset boolean)` | Any active member. Returns the group's link token (a new one if `reset` or expired; the old row gets `revoked_at`). Only the hash is stored, so a token is returned only when generated — the UI keeps it in the share sheet. |
+| `update_group(id, …)` | Any active member (rename, type, cover); currency change only if no expenses/settlements (`currency-locked`). |
+| `delete_group(id)` | Owner only, only when every balance is zero (`group-not-settled`). |
+| `get_or_reset_invite(group_id, reset boolean)` | Any active member. Returns the group's link token and expiry (a new one if `reset` or expired; the old row gets `revoked_at`). |
 | `preview_invite(token)` | Returns group name, member names and unclaimed placeholders (only if token valid) — for the join screen. |
 | `accept_invite(token, claim_member_id?)` | Validates token (not expired/revoked), adds or claims membership (placeholder must be unclaimed; caller not already a member), logs activity. |
 | `add_placeholder_member(group_id, name)` | Active member only. |
@@ -375,7 +381,14 @@ Postgres function** called via `supabase.rpc(...)`, which runs in a single trans
 `select … from groups where id = $1 for update`. So in one group these run one at a time: a member can't
 leave at the same instant an expense involving them is edited, and two settlements can't both slip under
 the §4.5 limit.
-| `spending_stats(from, to, group_id?)` | Read-only. Returns my share by category, group, month, currency. |
+
+`spending_stats(from, to, group_id?)` (read-only, for Insights) is added in Phase 6.
+
+**Errors.** Every refusal is raised with `message` = an error code, `detail` = JSON extras (e.g.
+`{"max": 40000}`), `hint` = `quetro`. Money codes are the ones in `lib/money/errors.ts`; the database adds:
+`not-authenticated`, `not-found` (also what outsiders get, so they learn nothing about a group), `stale`,
+`split-invalid`, `not-owner`, `currency-locked`, `group-not-settled`, `invite-invalid`, `invite-expired`,
+`already-member`, `placeholder-taken`, `immutable-field`, `settlement-immutable`.
 
 Each function has a TypeScript twin in `lib/money/ledger.ts` that applies the same rules and returns the
 same error codes (`lib/money/errors.ts`); it's the reference the database is tested against.
@@ -399,7 +412,7 @@ an active `group_members` row in that group. (`is_group_owner` similarly.)
 | Table | SELECT | INSERT / UPDATE / DELETE |
 |---|---|---|
 | `currencies` | everyone authenticated | none |
-| `profiles` | own row, or users who share at least one group with me (only `id`, `display_name`, `avatar_url` exposed via view `public_profiles`) | UPDATE own row only |
+| `profiles` | own row only (other people's names come from `group_members.display_name`, kept in sync when you rename yourself) | UPDATE own row, only `display_name`, `avatar_url`, `locale`, `default_currency` |
 | `groups` | `is_group_member(id)` | via RPC only |
 | `group_members` | `is_group_member(group_id)` | via RPC only |
 | `group_invites` | none (tokens are never readable; members use `get_or_reset_invite`) | via RPC only |
@@ -408,12 +421,16 @@ an active `group_members` row in that group. (`is_group_owner` similarly.)
 
 Notes:
 - Members who **left** a group lose access to it (decision D8 — alternative: read-only access to history).
-- Invite tokens are 32 random bytes (base64url), stored only as SHA-256 hashes; `preview_invite` and
+- Invite tokens are 32 random bytes (base64url) in a table with no access policy; `preview_invite` and
   `accept_invite` are the only way to use one, and both are rate-limited by Supabase's API limits.
 - The Supabase **service role key** is never used in the app or shipped to the browser.
-- **Automated RLS tests** (Phase 2): create users A, B, C; A and B share a group; assert C gets zero rows
-  from every table and every RPC on that group fails for C; assert B (and the group owner) **cannot** edit or
-  delete A's expense, while A can.
+- **Automated tests** (`npm run db:test`, built in Phase 2): `supabase/tests/database.test.sql` signs in
+  as fake users and checks 108 rules — the outsider gets zero rows from every table and view and every
+  function refuses them; nobody (not even the owner) edits or deletes someone else's expense; nobody writes
+  tables directly; settlements can't be rewritten even by the admin. `supabase/tests/crosscheck.ts` plays
+  hundreds of random actions through both `lib/money/ledger.ts` and the database and requires the same
+  outcome, the same error code and identical balances after every step. Everything runs in a transaction
+  that is rolled back.
 
 ---
 
@@ -445,7 +462,7 @@ Notes:
 | Currency change with history | Blocked in `update_group`. |
 | Leave/remove with non-zero balance | Blocked in RPC (computes net first). |
 | Owner leaves | Ownership auto-passes to the longest-standing active member (D9). If nobody is left, the group is deleted. |
-| Account deletion | `group_members.user_id` set null, `display_name` → "Former member"; profile deleted; balances intact. |
+| Account deletion | `group_members.user_id` set null, `display_name` → "Former member", membership marked as left (so expenses involving them become read-only, like D21); ownership passes on; profile deleted; balances intact. |
 | Placeholder claim | `accept_invite` with `claim_member_id`: only if placeholder has `user_id is null` and the user isn't already a member. |
 | Invite expired / revoked / used up | `accept_invite` returns a typed error → friendly screen. |
 | Amount overflow / huge typo | Check constraint max; UI confirm above a threshold. |

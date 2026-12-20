@@ -2,3 +2,4 @@ docs
 references
 package-lock.json
 .next
+lib/supabase/database.types.ts

@@ -9,14 +9,17 @@ Tailwind CSS and Supabase.
 
 **Live preview: https://quetro-one.vercel.app**
 
-**Phases 0–1 done:** design system and the money core (exact splitting, balances, settle-up rules,
-89 tests). No accounts or database yet. You can open:
+**Phases 0–2 done:** design system, the money core (exact splitting, balances, settle-up rules,
+91 tests), and the Supabase database with its security rules (108 rule checks plus a randomized
+cross-check) and accounts. You can open:
 
-| Page                   | What it shows                                                                  |
-| ---------------------- | ------------------------------------------------------------------------------ |
-| `/`                    | Home dashboard preview (demo data)                                             |
+| Page                   | What it shows                                                                                               |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `/`                    | Home dashboard preview (demo data)                                                                          |
 | `/preview/add-expense` | Interactive Add expense preview: equal / custom / percent splits, validation, "After this…" balance preview |
-| `/design`              | The design system: colours, type, components                                   |
+| `/design`              | The design system: colours, type, components                                                                |
+| `/signup`, `/login`    | Create an account, log in (password or emailed link), reset your password                                   |
+| `/account`             | Your account: name, password, log out (signed-in only)                                                      |
 
 ## Documentation
 
@@ -34,7 +37,15 @@ npm install
 npm run dev        # http://localhost:3000
 ```
 
-Other commands: `npm test` (money logic tests), `npm run lint`, `npm run typecheck`, `npm run build`.
+Create `.env.local` with the dev project's public settings (Supabase → Project Settings → API keys):
+
+```
+NEXT_PUBLIC_SUPABASE_URL=https://<project-ref>.supabase.co
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_…
+```
+
+Other commands: `npm test` (money logic tests), `npm run lint`, `npm run typecheck`, `npm run build`,
+`npm run db:test` (database tests on `quetro-dev`, needs `SUPABASE_ACCESS_TOKEN`), `npm run db:types`.
 
 ## Project layout
 
@@ -42,6 +53,9 @@ Other commands: `npm test` (money logic tests), `npm run lint`, `npm run typeche
 app/          pages (Next.js App Router)
 components/   UI building blocks (brand, ui, money, expenses, settle)
 lib/money/    exact money maths and rules: parse, format, split, balances, ledger — all whole-number cents
+lib/supabase/ database clients, session handling, generated types
+supabase/     database migrations and tests
+scripts/      database test & type-generation scripts
 docs/         planning documents
 references/   moodboard
 ```
