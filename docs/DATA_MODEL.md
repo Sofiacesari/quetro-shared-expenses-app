@@ -377,6 +377,9 @@ leave at the same instant an expense involving them is edited, and two settlemen
 the §4.5 limit.
 | `spending_stats(from, to, group_id?)` | Read-only. Returns my share by category, group, month, currency. |
 
+Each function has a TypeScript twin in `lib/money/ledger.ts` that applies the same rules and returns the
+same error codes (`lib/money/errors.ts`); it's the reference the database is tested against.
+
 All are `security definer` with `set search_path = ''` (prevents search-path hijacking), first check
 `auth.uid()` is an **active member** of the target group, and are executable only by the
 `authenticated` role. Split amounts are computed in TypeScript; the database independently **re-verifies**

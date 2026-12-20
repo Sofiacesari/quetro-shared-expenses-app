@@ -103,3 +103,13 @@ export function formatMoney(minor: number, currency: CurrencyCode, options?: For
   const p = formatMoneyParts(minor, currency, options);
   return `${p.prefix}${p.integer}${p.decimalSeparator}${p.fraction}${p.suffix}`;
 }
+
+/** Basis points → "33,33%" (es-AR) / "33.33%" (en-US). 1% = 100 bp. */
+export function formatPercent(bp: number, locale = DEFAULT_LOCALE): string {
+  const digits = bp % 100 === 0 ? 0 : 2;
+  return (
+    new Intl.NumberFormat(locale, { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(
+      toDecimalString(bp, 2) as unknown as number,
+    ) + "%"
+  );
+}

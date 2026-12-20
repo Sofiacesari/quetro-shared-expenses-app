@@ -190,6 +190,24 @@ your account — 5 minutes, guided). Brought forward from Phase 1 because the pr
 
 **Done when:** test suite green; every edge case in DATA_MODEL §5 & §8 has a test.
 
+**Status: built.** Live preview: https://quetro-one.vercel.app
+| File | Role |
+|---|---|
+| `lib/money/format.ts`, `parse.ts` | Exact text ↔ whole-cents conversion in the user's number format; percent formatting |
+| `lib/money/split.ts` | Equal (payer absorbs rounding) and percent (largest remainder) splits |
+| `lib/money/shares.ts` | `computeShares` — the single entry point that validates a form and returns exact shares |
+| `lib/money/balances.ts` | Net balances, simplified debts, settlement limit |
+| `lib/money/ledger.ts` | Reference model of every database rule: add / edit / delete expense (creator only, D6), record settlement (involved people, no overpaying, D17/D17b), cancel settlement (recorder only, D19), leave group (zero balance), locks for members who left (D21), idempotent creates |
+| `lib/money/preview.ts` | "After this change…" and sign-flip detection for the save/edit/delete summaries (D16) |
+| `lib/money/errors.ts`, `messages.ts` | Typed error codes shared with the future database functions, and all user-facing wording |
+
+89 tests, including a seeded property test (800 random groups × 60 random actions) that checks after
+every action: balances sum to zero; expense edits/deletes never touch settlements; settlements move
+exactly their amount without flipping anyone; members who left stay at zero; simplified debts reproduce
+every balance. It was confirmed to fail when a rule is deliberately broken. The Add expense preview now
+validates through `computeShares` and shows the real "After this…" effect on your balances.
+Phase 2's database tests will replay the same scenarios against Postgres and compare with `ledger.ts`.
+
 ### Phase 2 — Database, auth & security
 - Migrations: all tables, constraints, invariant triggers, RLS policies, helper functions, balance views.
 - Supabase Auth (email/password + magic link), profile auto-creation, login/signup/reset screens, session proxy, protected routes.

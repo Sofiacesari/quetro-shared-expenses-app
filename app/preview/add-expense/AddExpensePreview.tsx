@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { ArrowLeft, ChevronDown, Equal, Percent, SlidersHorizontal, X } from "lucide-react";
 import { Avatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
@@ -12,21 +12,21 @@ import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { FieldLabel, TextField } from "@/components/ui/TextField";
 import { TopBar } from "@/components/ui/TopBar";
 import { CATEGORIES, category, type CategoryKey } from "@/lib/categories";
-import { GROUPS, ME, PEOPLE } from "@/lib/demo";
+import { GROUPS, ME, PEOPLE, groupLedger } from "@/lib/demo";
 import { formatMoney } from "@/lib/money/format";
 import { parseMoney, parsePercent } from "@/lib/money/parse";
-import {
-  orderParticipants,
-  remainingToAssign,
-  splitEqual,
-  splitPercent,
-  type Share,
-} from "@/lib/money/split";
+import { orderParticipants, type Share } from "@/lib/money/split";
+import { computeShares, type SplitInput } from "@/lib/money/shares";
+import { addExpense } from "@/lib/money/ledger";
+import { describeDebts, moneyErrorMessage, type MessageContext } from "@/lib/money/messages";
+import { previewForMember } from "@/lib/money/preview";
 import { cn } from "@/lib/cn";
 
 type Method = "equal" | "exact" | "percent";
 const group = GROUPS[1]; // "Bariloche weekend" — 4 people shows the split options best
 const money = (minor: number) => formatMoney(minor, group.currency);
+const baseLedger = groupLedger(group);
+const messageContext: MessageContext = { currency: group.currency, name: (id) => PEOPLE[id] };
 
 export function AddExpensePreview() {
   const [amountText, setAmountText] = useState("");
@@ -43,55 +43,48 @@ export function AddExpensePreview() {
   const amountInvalid = amountText.trim() !== "" && amount === null;
 
   // Participants in the deterministic order (payer first, then join order) — DATA_MODEL §5.
-  const ordered = useMemo(
-    () =>
-      orderParticipants(
-        paidBy,
-        group.members.filter((m) => participants.includes(m)),
-      ),
-    [paidBy, participants],
+  const ordered = orderParticipants(
+    paidBy,
+    group.members.filter((m) => participants.includes(m)),
   );
 
-  const result = useMemo((): { shares: Share[]; problem?: string; ok: boolean } => {
+  // All validation and splitting goes through the money core (lib/money/shares.ts).
+  const result = ((): {
+    shares: Share[];
+    problem?: string;
+    ok: boolean;
+    split?: SplitInput;
+  } => {
     if (!amount || ordered.length === 0) return { shares: [], ok: false };
-    if (method === "equal") return { shares: splitEqual(amount, ordered), ok: true };
-    if (method === "exact") {
-      const values = ordered.map((m) => parseMoney(customText[m] ?? "", group.currency));
-      if (values.some((v, i) => v === null && (customText[ordered[i]] ?? "") !== "")) {
-        return { shares: [], ok: false, problem: "One of the amounts isn't a valid number" };
+    let split: SplitInput;
+    if (method === "equal") {
+      split = { method, participants: ordered };
+    } else {
+      const texts = method === "exact" ? customText : percentText;
+      const values: Record<string, number> = {};
+      for (const m of ordered) {
+        const raw = (texts[m] ?? "").trim();
+        const v = raw === "" ? 0 : method === "exact" ? parseMoney(raw, group.currency) : parsePercent(raw);
+        if (v === null) {
+          const what = method === "exact" ? "amount" : "percentage";
+          return { shares: [], ok: false, problem: `${PEOPLE[m]}'s ${what} isn't a valid number.` };
+        }
+        values[m] = v;
       }
-      const assigned = values.map((v) => v ?? 0);
-      const left = remainingToAssign(amount, assigned);
-      if (left !== 0) {
-        return {
-          shares: [],
-          ok: false,
-          problem: left > 0 ? `${money(left)} left to assign` : `${money(-left)} over the total`,
-        };
-      }
-      return {
-        shares: ordered.map((m, i) => ({ memberId: m, amount: assigned[i] })).filter((s) => s.amount > 0),
-        ok: true,
-      };
+      split = method === "exact" ? { method, amounts: values } : { method, percents: values };
     }
-    const bps = ordered.map((m) => parsePercent(percentText[m] ?? ""));
-    const total = bps.reduce<number>((s, v) => s + (v ?? 0), 0);
-    if (total !== 10000) {
-      const gap = 10000 - total;
-      return {
-        shares: [],
-        ok: false,
-        problem: `${formatPercent(Math.abs(gap))} ${gap > 0 ? "left to assign" : "over 100%"}`,
-      };
-    }
-    return {
-      shares: splitPercent(
-        amount,
-        ordered.map((m, i) => ({ memberId: m, bp: bps[i] ?? 0 })),
-      ),
-      ok: true,
-    };
-  }, [amount, ordered, method, customText, percentText]);
+    const r = computeShares(amount, paidBy, split, group.members);
+    if (!r.ok) return { shares: [], ok: false, problem: moneyErrorMessage(r.error, messageContext) };
+    return { shares: r.value.shares, ok: true, split };
+  })();
+
+  // "After this…" — the real effect on your balances in this group (decision D16).
+  const after = (() => {
+    if (!result.ok || !result.split || !amount) return null;
+    const next = addExpense(baseLedger, ME, { id: "draft", paidBy, amount, split: result.split });
+    if (!next.ok) return moneyErrorMessage(next.error, messageContext);
+    return describeDebts(previewForMember(baseLedger, next.value, ME).debtsAfter, ME, messageContext);
+  })();
 
   const canSave = result.ok && description.trim().length > 0;
   const owers = result.shares.filter((s) => s.memberId !== paidBy && s.amount > 0);
@@ -318,6 +311,11 @@ export function AddExpensePreview() {
             )}
           </p>
         )}
+        {after && (
+          <p className="text-caption text-ink-2 mt-1.5 text-center">
+            After this, in {group.name}: <span className="text-ink font-medium">{after}</span>
+          </p>
+        )}
 
         <Button size="lg" full className="mt-4" disabled={!canSave} onClick={() => setToast(true)}>
           Add expense
@@ -337,10 +335,4 @@ export function AddExpensePreview() {
       </main>
     </div>
   );
-}
-
-function formatPercent(bp: number): string {
-  const whole = Math.floor(bp / 100);
-  const frac = bp % 100;
-  return `${whole}${frac ? `,${String(frac).padStart(2, "0")}` : ""}%`;
 }

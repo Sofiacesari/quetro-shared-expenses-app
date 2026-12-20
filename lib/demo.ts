@@ -4,7 +4,8 @@
  */
 import type { CategoryKey } from "./categories";
 import type { CurrencyCode } from "./money/currencies";
-import { netBalances, simplifyDebts, type Debt } from "./money/balances";
+import { simplifyDebts, type Debt } from "./money/balances";
+import { addExpense, emptyLedger, nets, recordSettlement, type Ledger } from "./money/ledger";
 import { orderParticipants, splitEqual } from "./money/split";
 
 export const ME = "sofi";
@@ -30,7 +31,7 @@ type DemoSettlement = {
   recordedBy: string;
   order: number;
 };
-type DemoGroup = {
+export type DemoGroup = {
   id: string;
   name: string;
   currency: CurrencyCode;
@@ -131,16 +132,33 @@ export const GROUPS: DemoGroup[] = [
   },
 ];
 
+/** The group as a real ledger, built with the same rules the app will enforce. */
+export function groupLedger(g: DemoGroup): Ledger {
+  let ledger = emptyLedger(g.members);
+  for (const e of [...g.expenses].sort((a, b) => a.order - b.order)) {
+    const r = addExpense(ledger, e.paidBy, {
+      id: e.id,
+      paidBy: e.paidBy,
+      amount: e.amount,
+      split: { method: "equal", participants: e.participants },
+    });
+    if (!r.ok) throw new Error(`Demo expense ${e.id} is invalid: ${r.error.code}`);
+    ledger = r.value;
+  }
+  for (const s of g.settlements) {
+    const r = recordSettlement(ledger, s.recordedBy, { id: s.id, from: s.from, to: s.to, amount: s.amount });
+    if (!r.ok) throw new Error(`Demo settlement ${s.id} is invalid: ${r.error.code}`);
+    ledger = r.value;
+  }
+  return ledger;
+}
+
 function sharesOf(e: DemoExpense) {
   return splitEqual(e.amount, orderParticipants(e.paidBy, e.participants));
 }
 
 export function groupNet(g: DemoGroup) {
-  return netBalances(
-    g.members,
-    g.expenses.map((e) => ({ paidBy: e.paidBy, amount: e.amount, shares: sharesOf(e) })),
-    g.settlements,
-  );
+  return nets(groupLedger(g));
 }
 
 export type MyDebt = Debt & { group: string; currency: CurrencyCode };

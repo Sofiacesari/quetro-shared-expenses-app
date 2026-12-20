@@ -7,12 +7,15 @@ Tailwind CSS and Supabase.
 
 ## Status
 
-**Phase 0 — Foundation & design system.** No accounts or database yet. You can open:
+**Live preview: https://quetro-one.vercel.app**
+
+**Phases 0–1 done:** design system and the money core (exact splitting, balances, settle-up rules,
+89 tests). No accounts or database yet. You can open:
 
 | Page                   | What it shows                                                                  |
 | ---------------------- | ------------------------------------------------------------------------------ |
 | `/`                    | Home dashboard preview (demo data)                                             |
-| `/preview/add-expense` | Interactive Add expense preview: live amounts, equal / custom / percent splits |
+| `/preview/add-expense` | Interactive Add expense preview: equal / custom / percent splits, validation, "After this…" balance preview |
 | `/design`              | The design system: colours, type, components                                   |
 
 ## Documentation
@@ -38,7 +41,7 @@ Other commands: `npm test` (money logic tests), `npm run lint`, `npm run typeche
 ```
 app/          pages (Next.js App Router)
 components/   UI building blocks (brand, ui, money, expenses, settle)
-lib/money/    exact money maths: parse, format, split, balances — all whole-number cents
+lib/money/    exact money maths and rules: parse, format, split, balances, ledger — all whole-number cents
 docs/         planning documents
 references/   moodboard
 ```
