@@ -9,8 +9,8 @@ export default function NotFound() {
       <p className="text-body text-ink-2">
         This page doesn&apos;t exist, or it belongs to a group you&apos;re not in anymore.
       </p>
-      <ButtonLink href="/groups" className="mt-3">
-        Go to my groups
+      <ButtonLink href="/" className="mt-3">
+        Go to Home
       </ButtonLink>
     </main>
   );

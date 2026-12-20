@@ -9,13 +9,14 @@ Tailwind CSS and Supabase.
 
 **Live preview: https://quetro-one.vercel.app**
 
-**Phases 0–5 done:** design system, the money core (exact splitting, balances, settle-up rules,
+**Phases 0–6 done:** design system, the money core (exact splitting, balances, settle-up rules,
 91 tests), and the Supabase database with its security rules (108 rule checks plus a randomized
-cross-check), accounts, groups with invite links, expenses (add, edit, delete), and settling up (full or partial payments, balances, the real Home). You can open:
+cross-check), accounts, groups with invite links, expenses (add, edit, delete), and settling up (full or partial payments, balances, the real Home), and the activity history. You can open:
 
 | Page                   | What it shows                                                                                               |
 | ---------------------- | ----------------------------------------------------------------------------------------------------------- |
 | `/`                    | Home: your balance, who owes whom, Settle up / Mark as paid, recent activity                                |
+| `/activity`            | Everything that happened, by day, filtered by group or type                                                 |
 | `/groups`              | Your groups: create one, invite people, add / edit / delete expenses, balances & payments                   |
 | `/preview/home`        | Home dashboard preview (demo data)                                                                          |
 | `/preview/add-expense` | Interactive Add expense preview: equal / custom / percent splits, validation, "After this…" balance preview |

@@ -7,7 +7,7 @@ type Tab = { key: string; label: string; icon: LucideIcon; href?: string };
 const TABS: Tab[] = [
   { key: "home", label: "Home", icon: House, href: "/" },
   { key: "groups", label: "Groups", icon: Users, href: "/groups" },
-  { key: "activity", label: "Activity", icon: ChartColumn },
+  { key: "activity", label: "Activity", icon: ChartColumn, href: "/activity" },
   { key: "profile", label: "Profile", icon: User, href: "/account" },
 ];
 

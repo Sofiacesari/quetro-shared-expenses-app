@@ -309,6 +309,24 @@ Mateo owes $900 → Sofi marks $900 as paid → everyone settled, Home says "All
 
 **Done when:** after a week of real use, the Home screen answers "where do I stand?" at a glance.
 
+**Status: built.**
+| What | Where |
+|---|---|
+| Activity tab: History feed across all groups, grouped by day (Today / Yesterday / date); expenses as they are now with your impact, payments (cancelled ones struck through), people and group events | `app/activity/page.tsx`, `lib/activity.ts`, `components/activity/EventRow.tsx` |
+| Filters: by group, and by Everything / Expenses / Payments / People; "Show older" | `app/activity/page.tsx` |
+| "See all" from Home's recent activity and from a group's history (opens the feed filtered to that group) | `app/page.tsx`, `app/groups/[id]/page.tsx` |
+| Error screen ("Something went wrong" · Try again · Go to Home) and a last-resort screen if the whole app fails | `app/error.tsx`, `app/global-error.tsx` |
+| Empty states: no groups, no activity, nothing for a filter; loading skeletons on every screen | throughout |
+| Times of day shown in Argentina time | `lib/dates.ts` |
+
+Insights (statistics) appears as "Insights · soon" next to History until Phase 7.
+
+Tested in two phone browsers against `quetro-dev`: empty Activity for a new account → after a couple group (join,
+$2.000 expense, $600 payment) and a second trip group (expense, rename) the feed shows all of it newest first;
+"Payments" shows only the payment; trip + Payments shows "Nothing here yet"; trip + People shows the rename; a
+group's "See all" opens just that group; Mateo sees only the group he's in, from his side ("You paid Sofi",
+"you owe $1.000"); an unknown payment link shows "Nothing here".
+
 ### Phase 7 — Insights (statistics)
 - `spending_stats` RPC; Insights tab with period selector; by category (donut), by group (bars), by month (bars).
 

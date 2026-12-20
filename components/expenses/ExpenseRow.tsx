@@ -18,6 +18,7 @@ export function ExpenseRow({
   currency,
   date,
   impactMinor,
+  involved = false,
 }: {
   description: string;
   categoryKey: CategoryKey;
@@ -29,6 +30,8 @@ export function ExpenseRow({
   date: string;
   /** > 0 you lent / are owed, < 0 you owe, 0 not involved. */
   impactMinor: number;
+  /** I paid or have a share: with a zero impact that means it was only me ("just you"). */
+  involved?: boolean;
 }) {
   const Icon = category(categoryKey).icon;
   return (
@@ -43,7 +46,11 @@ export function ExpenseRow({
       trailing={<Amount minor={minor} currency={currency} />}
       trailingCaption={
         impactMinor === 0 ? (
-          "not involved"
+          involved ? (
+            "just you"
+          ) : (
+            "not involved"
+          )
         ) : (
           <span className={cn("tabular", impactMinor > 0 ? "text-owed" : "text-owe")}>
             {impactMinor > 0 ? "you lent " : "you owe "}

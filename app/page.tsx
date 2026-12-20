@@ -121,7 +121,14 @@ async function Home({ searchParams }: Pick<PageProps<"/">, "searchParams">) {
           </section>
 
           <section className="mt-8">
-            <SectionHeader title="Recent activity" />
+            <SectionHeader
+              title="Recent activity"
+              action={
+                <Link href="/activity" className="text-body text-owe font-semibold">
+                  See all
+                </Link>
+              }
+            />
             {home.activity.length === 0 ? (
               <Card className="px-5 py-5">
                 <p className="text-body text-ink-2 text-center">
@@ -144,6 +151,9 @@ async function Home({ searchParams }: Pick<PageProps<"/">, "searchParams">) {
                           minor={a.expense.amount}
                           currency={a.money.currency}
                           impactMinor={impactOn(a.expense, me)}
+                          involved={
+                            a.expense.paidBy === me || a.expense.splits.some((s) => s.memberId === me)
+                          }
                         />
                       </Link>
                     ) : (

@@ -149,7 +149,16 @@ async function Group({ params, searchParams }: PageProps<"/groups/[id]">) {
       </section>
 
       <section className="mt-8">
-        <SectionHeader title="History" />
+        <SectionHeader
+          title="History"
+          action={
+            history.length > 0 ? (
+              <Link href={`/activity?group=${group.id}`} className="text-body text-owe font-semibold">
+                See all
+              </Link>
+            ) : undefined
+          }
+        />
         {items.length === 0 ? (
           <Card className="flex flex-col items-center gap-2 px-6 py-8 text-center">
             <span className="bg-sunken text-ink-2 flex size-12 items-center justify-center rounded-full">
@@ -174,6 +183,10 @@ async function Group({ params, searchParams }: PageProps<"/groups/[id]">) {
                       currency={group.currency}
                       date={item.expense.date}
                       impactMinor={impactOn(item.expense, group.me.id)}
+                      involved={
+                        item.expense.paidBy === group.me.id ||
+                        item.expense.splits.some((s) => s.memberId === group.me.id)
+                      }
                     />
                   </Link>
                 ) : (
