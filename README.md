@@ -1,0 +1,1 @@
+# quetro-shared-expenses-app
